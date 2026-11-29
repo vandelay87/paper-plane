@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { SIMULATION_VERSION } from '@akli-dev/paper-plane'
+import * as core from '@akli-dev/paper-plane'
 
 describe('@akli-dev/paper-plane', () => {
   it('exposes the simulation version through the package entry', () => {
-    expect(SIMULATION_VERSION).toBe(1)
+    expect(core.SIMULATION_VERSION).toBe(1)
+  })
+
+  it('exports the simulation but none of its geometry or aerodynamics helpers', () => {
+    expect(Object.keys(core).sort()).toEqual([
+      'CALM_CONDITIONS',
+      'SIMULATION_VERSION',
+      'simulateFlight',
+    ])
+  })
+
+  it('ships calm conditions with no wind', () => {
+    expect(core.CALM_CONDITIONS.wind).toBe(0)
   })
 })

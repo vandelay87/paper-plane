@@ -71,6 +71,63 @@ export default [
           ],
         },
       ],
+      // These are "implementation-approximated" by the ECMAScript spec, so
+      // engines may disagree in the last bit and the browser and Lambda
+      // would simulate different flights. Use core's own deterministic-math.ts instead.
+      'no-restricted-properties': [
+        'error',
+        ...[
+          'sin',
+          'cos',
+          'tan',
+          'asin',
+          'acos',
+          'atan',
+          'atan2',
+          'sinh',
+          'cosh',
+          'tanh',
+          'asinh',
+          'acosh',
+          'atanh',
+          'exp',
+          'expm1',
+          'log',
+          'log1p',
+          'log2',
+          'log10',
+          'pow',
+          'sqrt',
+          'cbrt',
+          'hypot',
+        ].map((property) => ({
+          object: 'Math',
+          property,
+          message:
+            'Math transcendental functions differ across engines; use the deterministic helpers in core/src/deterministic-math.ts.',
+        })),
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'BinaryExpression[operator="**"]',
+          message:
+            '** differs across engines for non-integer results; multiply, or use core/src/deterministic-math.ts.',
+        },
+        {
+          selector: 'AssignmentExpression[operator="**="]',
+          message:
+            '**= differs across engines for non-integer results; multiply, or use core/src/deterministic-math.ts.',
+        },
+      ],
+    },
+  },
+  {
+    // Tests may compare against the built-in maths.
+    files: ['packages/core/src/**/*.test.ts'],
+    rules: {
+      'no-restricted-properties': 'off',
+      'no-restricted-syntax': 'off',
     },
   },
   {
