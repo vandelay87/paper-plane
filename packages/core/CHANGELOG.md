@@ -1,5 +1,13 @@
 # @akli-dev/paper-plane
 
+## 0.2.0
+
+### Minor Changes
+
+- [#23](https://github.com/vandelay87/paper-plane/pull/23) [`0a3c411`](https://github.com/vandelay87/paper-plane/commit/0a3c411547795924c520133e53ebc7f06944f2ad) Thanks [@vandelay87](https://github.com/vandelay87)! - Add `validateDesign`, `paperUsage` and `deriveSilhouette`. `validateDesign` returns `{ valid: true }` or machine-readable reasons a design cannot be flown, and reports malformed input rather than throwing on it: values out of range, too few or too many wing points, a self-intersecting outline, a wing detached from the body, or wings and nose folds over the A4 paper budget. `paperUsage` reports the paper a design uses and has left. `deriveSilhouette` reduces the wing to a fixed six-point outline on a 10 mm grid, enough to show its rough shape without exposing the design.
+
+- [#27](https://github.com/vandelay87/paper-plane/pull/27) [`bae01bd`](https://github.com/vandelay87/paper-plane/commit/bae01bd2d4b58aaa509a4509898ff4cffb89a985) Thanks [@vandelay87](https://github.com/vandelay87)! - Export `FOLD_RANGES`, the whole-number `[min, max]` range `validateDesign` accepts for each fold setting (`noseFolds`, `elevatorBend`, `wingtipFold`), so editors can bound their controls by the same limits.
+
 ## 0.1.0
 
 ### Minor Changes
