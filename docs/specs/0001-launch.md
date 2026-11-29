@@ -244,6 +244,7 @@ Tests exercise each module only through its public interface and assert on exter
    - rescore idempotency
 
    Prior art: `pokedex-handler.test.ts` and the other handler tests in akli-infrastructure.
+
 3. **CDK stack assertions** for `PaperPlaneStack`, the site stack wiring, and the `ApiStack` route. Prior art: `pokedex-stack.test.ts` and `app-site-stack.test.ts`.
 4. **Flick-to-throw function** (new seam in web):
    - The same physical flick sampled at 60, 120, and 240 Hz and at mouse rates yields the same throw.
@@ -288,33 +289,32 @@ Tests exercise each module only through its public interface and assert on exter
 - No score is ever trusted from the client. The server computes the distance from the design and the throw.
 - Work spans three repos. The game and core tickets belong in paper-plane, the infrastructure tickets in akli-infrastructure (linking back to this spec), and the app card in personal-website, done once the game is live.
 
-
 ## Build tickets
 
 Each ticket is a vertical slice that ends in something verifiable. They are tracked as sub-issues of [#1](https://github.com/vandelay87/paper-plane/issues/1) with native blocking edges, and are built in this order, each blocked by the tickets noted. Ticket 6 is human-only (HITL); the rest are ready for an agent.
 
-| # | Ticket | Repo | Blocked by |
-|---|---|---|---|
-| 1 | [Workspace scaffold with CI and core release pipeline](https://github.com/vandelay87/paper-plane/issues/2) | paper-plane | Nothing |
-| 2 | [Deterministic glider simulation (simulateFlight)](https://github.com/vandelay87/paper-plane/issues/3) | paper-plane | 1 |
-| 3 | [Golden flight tests and simulation-version guard](https://github.com/vandelay87/paper-plane/issues/4) | paper-plane | 2 |
-| 4 | [Design validation and silhouette](https://github.com/vandelay87/paper-plane/issues/5) | paper-plane | 1 |
-| 5 | [Throw a default plane with the keyboard and watch it fly](https://github.com/vandelay87/paper-plane/issues/6) | paper-plane | 2 |
-| 6 | [Prototype: flick throw gesture feel](https://github.com/vandelay87/paper-plane/issues/7) | paper-plane | 5 |
-| 7 | [Pointer flick throw](https://github.com/vandelay87/paper-plane/issues/8) | paper-plane | 5, 6 |
-| 8 | [Wing outline editor with paper budget](https://github.com/vandelay87/paper-plane/issues/9) | paper-plane | 4, 5 |
-| 9 | [Nose folds, elevator bend and wingtip folds](https://github.com/vandelay87/paper-plane/issues/10) | paper-plane | 8 |
-| 10 | [Player ID, autosaved design and personal best](https://github.com/vandelay87/paper-plane/issues/11) | paper-plane | 9 |
-| 11 | [Hosting for plane.akli.dev](https://github.com/vandelay87/akli-infrastructure/issues/284) | akli-infrastructure | 1 |
-| 12 | [Deploy the game to plane.akli.dev](https://github.com/vandelay87/paper-plane/issues/12) | paper-plane | 11 |
-| 13 | [Leaderboard submit, rename and player entry](https://github.com/vandelay87/akli-infrastructure/issues/285) | akli-infrastructure | 3, 4 |
-| 14 | [Leaderboard list and replay endpoints](https://github.com/vandelay87/akli-infrastructure/issues/286) | akli-infrastructure | 13 |
-| 15 | [Submission rate limiting](https://github.com/vandelay87/akli-infrastructure/issues/287) | akli-infrastructure | 13 |
-| 16 | [Automatic rescoring on simulation version change](https://github.com/vandelay87/akli-infrastructure/issues/288) | akli-infrastructure | 13 |
-| 17 | [Owner moderation script](https://github.com/vandelay87/akli-infrastructure/issues/289) | akli-infrastructure | 13 |
-| 18 | [Submit personal bests and manage display name](https://github.com/vandelay87/paper-plane/issues/13) | paper-plane | 10, 13 |
-| 19 | [Leaderboard view with Show more and pinned player row](https://github.com/vandelay87/paper-plane/issues/14) | paper-plane | 14, 18 |
-| 20 | [Watch a replay of any leaderboard entry](https://github.com/vandelay87/paper-plane/issues/15) | paper-plane | 19 |
-| 21 | [Add Paper Plane card to the Apps page](https://github.com/vandelay87/personal-website/issues/495) | personal-website | 12, 20 |
+| #   | Ticket                                                                                                           | Repo                | Blocked by |
+| --- | ---------------------------------------------------------------------------------------------------------------- | ------------------- | ---------- |
+| 1   | [Workspace scaffold with CI and core release pipeline](https://github.com/vandelay87/paper-plane/issues/2)       | paper-plane         | Nothing    |
+| 2   | [Deterministic glider simulation (simulateFlight)](https://github.com/vandelay87/paper-plane/issues/3)           | paper-plane         | 1          |
+| 3   | [Golden flight tests and simulation-version guard](https://github.com/vandelay87/paper-plane/issues/4)           | paper-plane         | 2          |
+| 4   | [Design validation and silhouette](https://github.com/vandelay87/paper-plane/issues/5)                           | paper-plane         | 1          |
+| 5   | [Throw a default plane with the keyboard and watch it fly](https://github.com/vandelay87/paper-plane/issues/6)   | paper-plane         | 2          |
+| 6   | [Prototype: flick throw gesture feel](https://github.com/vandelay87/paper-plane/issues/7)                        | paper-plane         | 5          |
+| 7   | [Pointer flick throw](https://github.com/vandelay87/paper-plane/issues/8)                                        | paper-plane         | 5, 6       |
+| 8   | [Wing outline editor with paper budget](https://github.com/vandelay87/paper-plane/issues/9)                      | paper-plane         | 4, 5       |
+| 9   | [Nose folds, elevator bend and wingtip folds](https://github.com/vandelay87/paper-plane/issues/10)               | paper-plane         | 8          |
+| 10  | [Player ID, autosaved design and personal best](https://github.com/vandelay87/paper-plane/issues/11)             | paper-plane         | 9          |
+| 11  | [Hosting for plane.akli.dev](https://github.com/vandelay87/akli-infrastructure/issues/284)                       | akli-infrastructure | 1          |
+| 12  | [Deploy the game to plane.akli.dev](https://github.com/vandelay87/paper-plane/issues/12)                         | paper-plane         | 11         |
+| 13  | [Leaderboard submit, rename and player entry](https://github.com/vandelay87/akli-infrastructure/issues/285)      | akli-infrastructure | 3, 4       |
+| 14  | [Leaderboard list and replay endpoints](https://github.com/vandelay87/akli-infrastructure/issues/286)            | akli-infrastructure | 13         |
+| 15  | [Submission rate limiting](https://github.com/vandelay87/akli-infrastructure/issues/287)                         | akli-infrastructure | 13         |
+| 16  | [Automatic rescoring on simulation version change](https://github.com/vandelay87/akli-infrastructure/issues/288) | akli-infrastructure | 13         |
+| 17  | [Owner moderation script](https://github.com/vandelay87/akli-infrastructure/issues/289)                          | akli-infrastructure | 13         |
+| 18  | [Submit personal bests and manage display name](https://github.com/vandelay87/paper-plane/issues/13)             | paper-plane         | 10, 13     |
+| 19  | [Leaderboard view with Show more and pinned player row](https://github.com/vandelay87/paper-plane/issues/14)     | paper-plane         | 14, 18     |
+| 20  | [Watch a replay of any leaderboard entry](https://github.com/vandelay87/paper-plane/issues/15)                   | paper-plane         | 19         |
+| 21  | [Add Paper Plane card to the Apps page](https://github.com/vandelay87/personal-website/issues/495)               | personal-website    | 12, 20     |
 
 Release order once the backend exists: publish core, then deploy akli-infrastructure with the bumped pin (rescoring runs), then deploy the game.

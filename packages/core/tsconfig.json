@@ -1,0 +1,20 @@
+{
+  // `lib` without "DOM" and `types: []` (no @types/node) make any use of a
+  // browser or Node global a type error. Core must run identically in the
+  // browser and in Lambda, so it may only use the language itself.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "types": [],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "customConditions": ["paper-plane-source"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "vitest.config.ts"]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "@akli-dev/paper-plane",
+  "version": "0.0.0",
+  "description": "Deterministic paper plane flight simulation, design validation and shared types for Paper Plane (plane.akli.dev)",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vandelay87/paper-plane.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/vandelay87/paper-plane#readme",
+  "bugs": {
+    "url": "https://github.com/vandelay87/paper-plane/issues"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "paper-plane-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "test:watch": "vitest watch"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "vite": "^8.4.0",
+    "vitest": "^4.1.12"
+  }
+}
