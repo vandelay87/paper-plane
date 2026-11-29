@@ -1,0 +1,31 @@
+.folds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 0.5rem);
+  width: min(100%, 24rem);
+  margin: 0;
+  padding: var(--space-3, 0.75rem);
+  border: var(--border-width, 1px) solid var(--color-border);
+  border-radius: var(--radius-sm, 4px);
+  color: var(--color-text);
+}
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 0.25rem);
+}
+
+/* A 44 px tall touch target for each slider. */
+.control input {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.name {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2, 0.5rem);
+}

@@ -112,7 +112,12 @@ describe('Keyboard throw', () => {
     await user.keyboard('{ArrowUp>3/}[Space>]')
     act(() => vi.advanceTimersByTime(400))
 
-    expect(document.body).not.toHaveTextContent(/°|%|degrees|power:/i)
+    // The design's own settings, such as the elevator bend, are shown in
+    // degrees; only the throw's numbers are hidden.
+    const folds = screen.getByRole('group', { name: 'Folds' }).textContent!
+    expect(document.body.textContent!.replace(folds, '')).not.toMatch(
+      /°|%|degrees|power:/i
+    )
     expect(document.querySelector('[aria-valuenow]')).toBeNull()
 
     await user.keyboard('[/Space]')
