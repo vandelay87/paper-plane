@@ -19,6 +19,13 @@ current_version="$(node -p "require('./${core_dir}/package.json').version")"
 # @changesets/cli's tag format for a package in a multi-package workspace.
 release_tag="${package_name}@${current_version}"
 
+# 0.0.0 is the never-released placeholder; the first changeset bumps it. Without
+# this guard the first ordinary merge to main would publish it.
+if [ "${current_version}" = "0.0.0" ]; then
+  echo "${package_name} is unreleased (0.0.0); nothing to publish."
+  exit 0
+fi
+
 if npm view "${package_name}@${current_version}" version >/dev/null 2>&1; then
   echo "${package_name}@${current_version} is already published to npm."
 else

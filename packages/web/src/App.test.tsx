@@ -1,21 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { expectNoA11yViolations } from '../tests/setup'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { expectNoA11yViolations, mockSystemTheme } from '../tests/setup'
 import App from './App'
-
-const mockSystemTheme = (prefersDark: boolean) => {
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: prefersDark,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  }))
-}
 
 describe('App shell', () => {
   beforeEach(() => {

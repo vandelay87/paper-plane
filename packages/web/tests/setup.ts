@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach, expect } from 'vitest'
+import { afterEach, expect, vi } from 'vitest'
 import { configureAxe } from 'vitest-axe'
 import * as matchers from 'vitest-axe/matchers'
 
@@ -22,6 +22,20 @@ afterEach(() => {
 // axe cannot evaluate colour contrast under jsdom (there is no layout), so
 // the rule is disabled rather than left to produce meaningless results.
 const axe = configureAxe({ rules: { 'color-contrast': { enabled: false } } })
+
+// jsdom has no matchMedia; ThemeToggle reads `prefers-color-scheme` from it.
+export const mockSystemTheme = (prefersDark: boolean): void => {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: prefersDark,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }))
+}
 
 export const expectNoA11yViolations = async (
   container: Element

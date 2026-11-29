@@ -36,6 +36,13 @@ pnpm changeset
 1. Merging a PR with a changeset makes the `Release` workflow open or update a "Version Packages" PR.
 2. Merging that PR publishes the new version to npm with trusted publishing (OIDC). No npm token is stored in this repo.
 
+Core stays at the unreleased `0.0.0` placeholder until the first changeset, and the release script never publishes `0.0.0`. npm trusted publishing can only be configured on a package that already exists, so the first release is bootstrapped by hand:
+
+1. Publish the first version manually: `cd packages/core && pnpm build && npm publish`, after bumping the version (or let the "Version Packages" PR bump it and publish locally from that commit).
+2. On npmjs.com, add this repo's `release.yml` workflow as a trusted publisher for `@akli-dev/paper-plane`.
+
+Every later release is automated.
+
 See `.github/workflows/release.yml` and `.github/scripts/release-publish.sh`.
 
 Once the leaderboard backend exists, release in this order: publish core, then deploy akli-infrastructure with the bumped pin (rescoring runs), then deploy the game.
