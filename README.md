@@ -25,6 +25,24 @@ pnpm build        # both packages
 
 CI runs all of these on every pull request to `main`.
 
+## Retuning the physics
+
+The leaderboard server re-runs `simulateFlight` to score every submission, so the physics must never change by accident. `SIMULATION_VERSION` (in `packages/core/src/index.ts`) names the physics, and a set of golden flights pins them: `packages/core/src/golden-flights.test.ts` lists the golden designs and throws, and `packages/core/src/golden-flights.json` holds the exact distance and flight path each one produced, recorded under the version they were recorded with.
+
+The golden test fails when:
+
+- a flight comes out differently while `SIMULATION_VERSION` is unchanged. Any change to a physics constant, the airframe or the integrator does this.
+- the recorded goldens belong to an older `SIMULATION_VERSION`.
+
+To change the physics on purpose:
+
+1. Make the change.
+2. Bump `SIMULATION_VERSION` by one, and update the version asserted in `packages/core/src/index.test.ts`.
+3. Run `pnpm goldens` to re-record every golden flight under the new version. It refuses to re-record a flight whose input is unchanged while the version is unchanged.
+4. Review the diff of `golden-flights.json` (one sample per line), and add a changeset, since the scores change.
+
+Adding or editing a golden input needs no version bump: run `pnpm goldens` and it records just that flight's new result. Existing flights must still match.
+
 ## Releasing core
 
 Only `@akli-dev/paper-plane` is released, through [Changesets](https://github.com/changesets/changesets), using the same workflow as akli-ui. A PR that changes core's published behaviour (anything under `packages/core/src`) needs a changeset:

@@ -34,7 +34,8 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
-    "test:watch": "vitest watch"
+    "test:watch": "vitest watch",
+    "goldens": "vitest run src/golden-flights.test.ts --update"
   },
   "devDependencies": {
     "typescript": "^6.0.3",
