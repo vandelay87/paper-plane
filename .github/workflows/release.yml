@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Never cancel a run in progress: it could be interrupted mid `npm publish`,
+  # which is not safely retryable.
+  cancel-in-progress: false
+
+permissions:
+  contents: write # push the "Version Packages" branch and the release tag
+  pull-requests: write # open/update the "Version Packages" PR
+  id-token: write # OIDC token for npm trusted publishing
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history, needed to create/push the release tag
+
+      - uses: ./.github/actions/setup
+        with:
+          registry-url: 'https://registry.npmjs.org'
+
+      # Publishes with `npm publish` rather than `changeset publish`; see
+      # .github/scripts/release-publish.sh. Tags are pushed by that script, so
+      # the action's own tag and GitHub Release creation are turned off.
+      - name: Create Release Pull Request or Publish
+        uses: changesets/action@v2.1.2
+        with:
+          publish-script: bash .github/scripts/release-publish.sh
+          create-github-releases: false
+          push-git-tags: false
+          github-token: ${{ secrets.GITHUB_TOKEN }}

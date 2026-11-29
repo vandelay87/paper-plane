@@ -1,0 +1,17 @@
+logs
+*.log
+pnpm-debug.log*
+
+node_modules
+dist
+*.local
+coverage
+*.tsbuildinfo
+
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?
+.vite/
+.pnpm-store/
