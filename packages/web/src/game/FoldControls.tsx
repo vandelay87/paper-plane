@@ -1,36 +1,30 @@
 import type { FC } from 'react'
+import { FOLD_RANGES } from '@akli-dev/paper-plane'
 import type { Design } from '@akli-dev/paper-plane'
 import styles from './FoldControls.module.css'
 
 /** The design settings made by folding the paper. */
-type FoldField = 'noseFolds' | 'elevatorBend' | 'wingtipFold'
+type FoldField = keyof typeof FOLD_RANGES
 
 /** One fold setting's slider. */
 type Fold = {
   field: FoldField
   /** The slider's visible and accessible name. */
   label: string
-  /** Lowest and highest whole-number setting; every step is 1. */
-  min: number
-  max: number
   /** The setting in words, as shown and announced. */
   describe: (value: number) => string
 }
 
-/** Each fold setting with the whole-number range core accepts for it. */
+/** Each fold setting's slider; its range comes from core's `FOLD_RANGES`. */
 const FOLDS: Fold[] = [
   {
     field: 'noseFolds',
     label: 'Nose folds',
-    min: 0,
-    max: 4,
     describe: (folds) => (folds === 1 ? '1 fold' : `${folds} folds`),
   },
   {
     field: 'elevatorBend',
     label: 'Elevator bend',
-    min: -10,
-    max: 10,
     describe: (degrees) =>
       degrees === 0
         ? 'Flat'
@@ -39,8 +33,6 @@ const FOLDS: Fold[] = [
   {
     field: 'wingtipFold',
     label: 'Wingtip fold',
-    min: 0,
-    max: 20,
     describe: (mm) => `${mm} mm`,
   },
 ]
@@ -55,7 +47,7 @@ type Props = {
 const FoldControls: FC<Props> = ({ design, onChange }) => (
   <fieldset className={styles.folds}>
     <legend>Folds</legend>
-    {FOLDS.map(({ field, label, min, max, describe }) => (
+    {FOLDS.map(({ field, label, describe }) => (
       <label key={field} className={styles.control}>
         <span className={styles.name}>
           {label}
@@ -63,8 +55,8 @@ const FoldControls: FC<Props> = ({ design, onChange }) => (
         </span>
         <input
           type="range"
-          min={min}
-          max={max}
+          min={FOLD_RANGES[field][0]}
+          max={FOLD_RANGES[field][1]}
           step={1}
           value={design[field]}
           aria-valuetext={describe(design[field])}

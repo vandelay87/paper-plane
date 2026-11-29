@@ -6,15 +6,24 @@ describe('@akli-dev/paper-plane', () => {
     expect(core.SIMULATION_VERSION).toBe(1)
   })
 
-  it('exports the simulation, validation and silhouette but none of their geometry or aerodynamics helpers', () => {
+  it('exports the simulation, validation, fold ranges and silhouette but none of their geometry or aerodynamics helpers', () => {
     expect(Object.keys(core).sort()).toEqual([
       'CALM_CONDITIONS',
+      'FOLD_RANGES',
       'SIMULATION_VERSION',
       'deriveSilhouette',
       'paperUsage',
       'simulateFlight',
       'validateDesign',
     ])
+  })
+
+  it('publishes the whole-number range of each fold setting', () => {
+    expect(core.FOLD_RANGES).toEqual({
+      noseFolds: [0, 4],
+      elevatorBend: [-10, 10],
+      wingtipFold: [0, 20],
+    })
   })
 
   it('ships calm conditions with no wind', () => {

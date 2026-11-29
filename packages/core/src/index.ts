@@ -8,7 +8,7 @@ export const SIMULATION_VERSION = 1
 export { CALM_CONDITIONS, simulateFlight } from './simulate-flight.js'
 export { deriveSilhouette } from './silhouette.js'
 export type { Silhouette } from './silhouette.js'
-export { paperUsage, validateDesign } from './validate-design.js'
+export { FOLD_RANGES, paperUsage, validateDesign } from './validate-design.js'
 export type {
   DesignProblem,
   DesignValidation,
