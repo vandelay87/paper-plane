@@ -6,6 +6,7 @@ import {
   validateDesign,
 } from '@akli-dev/paper-plane'
 import { DEFAULT_DESIGN } from './default-design'
+import { describeProblems } from './design-problems'
 import { FlightRenderer } from './FlightRenderer'
 import styles from './Game.module.css'
 import { aimBy, DEFAULT_ANGLE, powerAfter, toThrow } from './keyboard-throw'
@@ -24,7 +25,8 @@ const Game: FC = () => {
   const [angle, setAngle] = useState(DEFAULT_ANGLE)
   const [charging, setCharging] = useState(false)
   const [lastDistance, setLastDistance] = useState<number | null>(null)
-  const canThrow = validateDesign(design).valid
+  const validation = validateDesign(design)
+  const canThrow = validation.valid
 
   useEffect(() => {
     const renderer = new FlightRenderer(canvasRef.current!)
@@ -99,7 +101,11 @@ const Game: FC = () => {
 
   return (
     <div className={styles.game}>
-      <WingEditor design={design} onChange={setDesign} />
+      <WingEditor
+        design={design}
+        problems={validation.valid ? [] : describeProblems(validation.reasons)}
+        onChange={setDesign}
+      />
       {/* The throw area handles its own keys (arrows aim, Space charges), which
           is what role="application" announces; jsx-a11y does not count that
           role as interactive. */}

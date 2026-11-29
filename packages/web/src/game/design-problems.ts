@@ -1,6 +1,6 @@
 import type { DesignProblem } from '@akli-dev/paper-plane'
 
-const describe = (problem: DesignProblem): string => {
+const describeProblem = (problem: DesignProblem): string => {
   switch (problem.code) {
     case 'self-intersecting':
       return 'The wing outline crosses over itself.'
@@ -15,5 +15,5 @@ const describe = (problem: DesignProblem): string => {
 
 /** Plain-language reasons a design cannot fly, each given once. */
 export const describeProblems = (problems: DesignProblem[]): string[] => [
-  ...new Set(problems.map(describe)),
+  ...new Set(problems.map(describeProblem)),
 ]

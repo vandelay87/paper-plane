@@ -1,11 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mockSystemTheme } from '../tests/setup'
+import { expectNoA11yViolations, mockSystemTheme } from '../tests/setup'
 import App from './App'
 
-// The default plane's half-wing: leading edge from (0, 40) at the root to
-// (95, 110) at the tip, trailing edge from (95, 170) back to (0, 190).
 const setup = () => {
   const user = userEvent.setup()
   render(<App />)
@@ -24,6 +22,9 @@ const throwAtHalfPower = async (user: ReturnType<typeof userEvent.setup>) => {
   act(() => vi.advanceTimersByTime(15_000))
 }
 
+// The tests start from the default plane's half-wing: the leading edge from
+// (0, 40) at the root to (95, 110) at the tip, and the trailing edge from
+// (95, 170) back to (0, 190).
 describe('Wing outline editor', () => {
   beforeEach(() => {
     mockSystemTheme(false)
@@ -193,6 +194,16 @@ describe('Wing outline editor', () => {
     expect(wingPoint(3)).toHaveAccessibleName(
       'Wing point 3: 80 mm out, 181 mm back'
     )
+  })
+
+  it('has no detectable accessibility violations while showing a problem', async () => {
+    const { user } = setup()
+
+    wingPoint(1).focus()
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('alert')).not.toBeEmptyDOMElement()
+
+    await expectNoA11yViolations(document.body)
   })
 
   it('keeps points on the half sheet', async () => {

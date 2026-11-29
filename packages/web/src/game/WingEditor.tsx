@@ -6,20 +6,22 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react'
-import { paperUsage, validateDesign } from '@akli-dev/paper-plane'
+import { paperUsage } from '@akli-dev/paper-plane'
 import type { Design, WingPoint } from '@akli-dev/paper-plane'
-import { describeProblems } from './design-problems'
 import styles from './WingEditor.module.css'
 
 /** Half the A4 sheet's width and its length, in mm. */
 const HALF_WIDTH_MM = 105
 const LENGTH_MM = 297
 
-const ARROW_STEPS: Record<string, WingPoint> = {
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
+/** Which way an arrow key moves a point, in mm per step. */
+type Step = { dx: number; dy: number }
+
+const ARROW_STEPS: Record<string, Step> = {
+  ArrowLeft: { dx: -1, dy: 0 },
+  ArrowRight: { dx: 1, dy: 0 },
+  ArrowUp: { dx: 0, dy: -1 },
+  ArrowDown: { dx: 0, dy: 1 },
 }
 const SHIFT_STEP_MM = 10
 
@@ -35,12 +37,32 @@ const snapToSheet = ({ x, y }: WingPoint): WingPoint => ({
   y: clamp(Math.round(y), 0, LENGTH_MM),
 })
 
+/** Where a point sits on the drawn sheet, as fractions of its size. */
+const toSheetFraction = ({ x, y }: WingPoint) => ({
+  left: (HALF_WIDTH_MM + x) / (2 * HALF_WIDTH_MM),
+  top: y / LENGTH_MM,
+})
+
+/** CSS that places a point's handle over the drawn sheet. */
+const toPercentPosition = (point: WingPoint) => {
+  const { left, top } = toSheetFraction(point)
+  return { left: `${left * 100}%`, top: `${top * 100}%` }
+}
+
+/** The sheet position, in mm, under a spot given as fractions of its size. */
+const fromSheetFraction = (left: number, top: number): WingPoint => ({
+  x: left * 2 * HALF_WIDTH_MM - HALF_WIDTH_MM,
+  y: top * LENGTH_MM,
+})
+
 /** SVG points for the outline, or its mirror image across the centre line. */
 const toSvgPoints = (wing: WingPoint[], side: 1 | -1): string =>
   wing.map(({ x, y }) => `${side * x},${y}`).join(' ')
 
 type Props = {
   design: Design
+  /** Why the design cannot fly, in plain language; empty when it can. */
+  problems: string[]
   onChange: (design: Design) => void
 }
 
@@ -50,20 +72,23 @@ type Props = {
  * the left half mirrors it. Moves that would need more paper than the sheet
  * holds are refused, and any reason the design cannot fly is announced.
  */
-const WingEditor: FC<Props> = ({ design, onChange }) => {
+const WingEditor: FC<Props> = ({ design, problems, onChange }) => {
   const sheetRef = useRef<HTMLDivElement>(null)
   const draggingRef = useRef<number | null>(null)
-  const [outOfPaper, setOutOfPaper] = useState(false)
+  // The design a move was last refused from. The note about it only shows
+  // while that is still the design, so it never outlives a later change.
+  const [refusedFrom, setRefusedFrom] = useState<Design | null>(null)
+  const outOfPaper = refusedFrom === design
   const usage = paperUsage(design)
-  const validation = validateDesign(design)
-  const problems = validation.valid ? [] : describeProblems(validation.reasons)
 
   /** Moves a point unless the wing would then need more than the sheet. */
   const moveTo = (index: number, to: WingPoint) => {
     const moved = { ...design, wing: design.wing.with(index, snapToSheet(to)) }
-    const fits = paperUsage(moved).remaining >= 0
-    setOutOfPaper(!fits)
-    if (fits) onChange(moved)
+    if (paperUsage(moved).remaining < 0) {
+      setRefusedFrom(design)
+      return
+    }
+    onChange(moved)
   }
 
   const onKeyDown = (index: number) => (event: KeyboardEvent) => {
@@ -72,12 +97,13 @@ const WingEditor: FC<Props> = ({ design, onChange }) => {
     event.preventDefault()
     const size = event.shiftKey ? SHIFT_STEP_MM : 1
     const from = design.wing[index]!
-    moveTo(index, { x: from.x + step.x * size, y: from.y + step.y * size })
+    moveTo(index, { x: from.x + step.dx * size, y: from.y + step.dy * size })
   }
 
   const onPointerDown = (index: number) => (event: PointerEvent) => {
     draggingRef.current = index
-    // jsdom has no pointer capture; browsers keep the drag on this point.
+    // Capture keeps the drag on this point even when the pointer outruns it.
+    // Optional because not every environment implements pointer capture.
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
 
@@ -85,12 +111,13 @@ const WingEditor: FC<Props> = ({ design, onChange }) => {
     const sheet = sheetRef.current
     if (draggingRef.current !== index || !sheet) return
     const rect = sheet.getBoundingClientRect()
-    moveTo(index, {
-      x:
-        ((event.clientX - rect.left) / rect.width) * 2 * HALF_WIDTH_MM -
-        HALF_WIDTH_MM,
-      y: ((event.clientY - rect.top) / rect.height) * LENGTH_MM,
-    })
+    moveTo(
+      index,
+      fromSheetFraction(
+        (event.clientX - rect.left) / rect.width,
+        (event.clientY - rect.top) / rect.height
+      )
+    )
   }
 
   const endDrag = () => {
@@ -130,10 +157,7 @@ const WingEditor: FC<Props> = ({ design, onChange }) => {
             key={index}
             type="button"
             className={styles.point}
-            style={{
-              left: `${((HALF_WIDTH_MM + point.x) / (2 * HALF_WIDTH_MM)) * 100}%`,
-              top: `${(point.y / LENGTH_MM) * 100}%`,
-            }}
+            style={toPercentPosition(point)}
             aria-label={`Wing point ${index + 1}: ${point.x} mm out, ${point.y} mm back`}
             onKeyDown={onKeyDown(index)}
             onPointerDown={onPointerDown(index)}

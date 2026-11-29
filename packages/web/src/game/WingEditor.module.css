@@ -35,7 +35,7 @@
 .wing {
   fill: color-mix(in srgb, var(--color-primary) 20%, transparent);
   stroke: var(--color-primary);
-  stroke-width: 2;
+  stroke-width: var(--border-width-thick, 1.5px);
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
@@ -60,7 +60,7 @@
   inset: 14px;
   border-radius: 50%;
   background: var(--color-primary);
-  border: 2px solid var(--color-surface);
+  border: var(--border-width-thick, 1.5px) solid var(--color-surface);
 }
 
 .point:active {
@@ -69,7 +69,7 @@
 
 .point:focus-visible {
   outline: var(--focus-ring-outline);
-  outline-offset: -4px;
+  outline-offset: calc(-1 * var(--focus-ring-outline-offset, 3px));
 }
 
 .problems:empty {
