@@ -160,7 +160,7 @@ const inputs: GoldenInput[] = [
   ),
 ]
 
-const record = (): Goldens => ({
+const flyGoldens = (): Goldens => ({
   simulationVersion: SIMULATION_VERSION,
   flights: inputs.map((input) => ({
     ...input,
@@ -182,6 +182,7 @@ const serialize = (goldens: Goldens): string => {
   return `{\n  "simulationVersion": ${goldens.simulationVersion},\n  "flights": [\n${flights.join(',\n')}\n  ]\n}\n`
 }
 
+/** What a golden flight was flown from, as comparable text. */
 const inputOf = ({ design, throw: thrown, conditions }: GoldenInput): string =>
   JSON.stringify({ design, throw: thrown, conditions })
 
@@ -206,7 +207,7 @@ const driftedFlights = (stored: Goldens, current: Goldens): string[] => {
 
 describe('golden flights', () => {
   it('match the recorded flights exactly, or the simulation version was bumped', async () => {
-    const current = record()
+    const current = flyGoldens()
 
     // Checked before the fixture, so `pnpm goldens` (vitest -u) cannot
     // re-record changed physics under an unchanged version.

@@ -38,7 +38,7 @@ To change the physics on purpose:
 
 1. Make the change.
 2. Bump `SIMULATION_VERSION` by one, and update the version asserted in `packages/core/src/index.test.ts`.
-3. Run `pnpm goldens` to re-record every golden flight under the new version. It refuses to re-record while the version is unchanged.
+3. Run `pnpm goldens` to re-record every golden flight under the new version. It refuses to re-record a flight whose input is unchanged while the version is unchanged.
 4. Review the diff of `golden-flights.json` (one sample per line), and add a changeset, since the scores change.
 
 Adding or editing a golden input needs no version bump: run `pnpm goldens` and it records just that flight's new result. Existing flights must still match.
