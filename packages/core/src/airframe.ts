@@ -1,11 +1,11 @@
-import { atan2 } from './trig.js'
+import { atan2 } from './deterministic-math.js'
 import type { Design, WingPoint } from './types.js'
 
 // The physical plane a design folds into. Design units are millimetres;
 // everything here is SI (metres, kilograms, radians).
 
 /** Paper drawn from the A4 sheet by each nose fold, in mm². */
-export const NOSE_FOLD_PAPER_MM2 = 3000
+const NOSE_FOLD_PAPER_MM2 = 3000
 
 /** Paper weight in kg/m² (80 gsm office paper). */
 const PAPER_DENSITY = 0.08
@@ -16,9 +16,9 @@ const NOSE_FOLD_OFFSET_MM = 15
 /** Spanwise strips the wing is sliced into for its distributions. */
 const STRIPS = 64
 /** Span efficiency of a flat paper wing with no wingtip fold. */
-const BASE_EFFICIENCY = 0.8
-/** Most extra span efficiency wingtip folds can add. */
-const WINGTIP_FOLD_GAIN = 0.35
+const BASE_EFFICIENCY = 0.75
+/** Most extra span efficiency wingtip folds can add; keeps efficiency below 1. */
+const WINGTIP_FOLD_GAIN = 0.3
 /** Fold, in mm, that gives half of the wingtip gain. */
 const WINGTIP_FOLD_HALF_GAIN_MM = 5
 /** Smallest effective half-span, in mm, so degenerate wings stay finite. */

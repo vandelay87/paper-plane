@@ -1,5 +1,5 @@
 import { airframe, type Airframe } from './airframe.js'
-import { atan2, cos, PI, sin, sqrt } from './trig.js'
+import { atan2, cos, PI, sin, sqrt } from './deterministic-math.js'
 import type {
   Conditions,
   Design,
@@ -95,7 +95,8 @@ export const simulateFlight = (
 ): Flight => {
   const plane = airframe(design)
   const aero = aerodynamicsOf(plane)
-  const pressure = 0.5 * AIR_DENSITY * plane.area
+  const halfDensity = 0.5 * AIR_DENSITY
+  const pressure = halfDensity * plane.area
   const elevatorMoment = ELEVATOR_MOMENT_PER_DEGREE * design.elevatorBend
 
   const angle = toRadians(thrown.angle)
@@ -105,7 +106,7 @@ export const simulateFlight = (
   let vx = speed * cos(angle)
   let vy = speed * sin(angle)
   let pitch = angle
-  let spin = 0
+  let pitchRate = 0
   const path: FlightSample[] = [{ t: 0, x, y, pitch }]
 
   for (let step = 1; step <= MAX_STEPS; step++) {
@@ -113,40 +114,39 @@ export const simulateFlight = (
     const airY = vy
     const airSpeed = sqrt(airX * airX + airY * airY)
     const alpha = wrap(pitch - atan2(airY, airX))
-    const lift = liftCoefficient(aero, alpha)
+    const liftCoeff = liftCoefficient(aero, alpha)
     const sinAlpha = sin(alpha)
-    const drag =
+    const dragCoeff =
       BASE_DRAG +
-      lift * lift * aero.inducedDragFactor +
+      liftCoeff * liftCoeff * aero.inducedDragFactor +
       BROADSIDE_DRAG * sinAlpha * sinAlpha
-    const normal = lift * cos(alpha) + drag * sinAlpha
+    const normalCoeff = liftCoeff * cos(alpha) + dragCoeff * sinAlpha
 
     // Lift is perpendicular to the air-relative velocity, drag opposes it.
     const forceScale = pressure * airSpeed
-    const forceX = forceScale * (-lift * airY - drag * airX)
+    const forceX = forceScale * (-liftCoeff * airY - dragCoeff * airX)
     const forceY =
-      forceScale * (lift * airX - drag * airY) - plane.mass * GRAVITY
+      forceScale * (liftCoeff * airX - dragCoeff * airY) - plane.mass * GRAVITY
 
     const dynamicPressure = pressure * airSpeed * airSpeed
     const moment =
       dynamicPressure *
-        (elevatorMoment * aero.meanChord - plane.staticMargin * normal) -
+        (elevatorMoment * aero.meanChord - plane.staticMargin * normalCoeff) -
       (PITCH_DAMPING *
-        0.5 *
-        AIR_DENSITY *
+        halfDensity *
         aero.liftSlope *
         plane.dampingMoment *
         airSpeed +
         STILL_AIR_DAMPING) *
-        spin
+        pitchRate
 
     // Semi-implicit Euler: velocities first, then positions from them.
     vx += (forceX / plane.mass) * DT
     vy += (forceY / plane.mass) * DT
-    spin += (moment / plane.inertia) * DT
+    pitchRate += (moment / plane.inertia) * DT
     const nextX = x + vx * DT
     const nextY = y + vy * DT
-    const nextPitch = pitch + spin * DT
+    const nextPitch = pitch + pitchRate * DT
 
     if (nextY <= 0) {
       const fraction = y / (y - nextY)

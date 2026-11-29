@@ -73,7 +73,7 @@ export default [
       ],
       // These are "implementation-approximated" by the ECMAScript spec, so
       // engines may disagree in the last bit and the browser and Lambda
-      // would simulate different flights. Use core's own trig.ts instead.
+      // would simulate different flights. Use core's own deterministic-math.ts instead.
       'no-restricted-properties': [
         'error',
         ...[
@@ -104,7 +104,7 @@ export default [
           object: 'Math',
           property,
           message:
-            'Math transcendental functions differ across engines; use the deterministic helpers in core/src/trig.ts.',
+            'Math transcendental functions differ across engines; use the deterministic helpers in core/src/deterministic-math.ts.',
         })),
       ],
       'no-restricted-syntax': [
@@ -112,12 +112,12 @@ export default [
         {
           selector: 'BinaryExpression[operator="**"]',
           message:
-            '** differs across engines for non-integer results; multiply, or use core/src/trig.ts.',
+            '** differs across engines for non-integer results; multiply, or use core/src/deterministic-math.ts.',
         },
         {
           selector: 'AssignmentExpression[operator="**="]',
           message:
-            '**= differs across engines for non-integer results; multiply, or use core/src/trig.ts.',
+            '**= differs across engines for non-integer results; multiply, or use core/src/deterministic-math.ts.',
         },
       ],
     },
