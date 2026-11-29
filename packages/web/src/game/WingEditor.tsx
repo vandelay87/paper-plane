@@ -8,11 +8,10 @@ import {
 } from 'react'
 import { paperUsage } from '@akli-dev/paper-plane'
 import type { Design, WingPoint } from '@akli-dev/paper-plane'
+import FoldControls from './FoldControls'
+import FoldMarks from './FoldMarks'
+import { HALF_WIDTH_MM, LENGTH_MM, toSvgPoints } from './sheet'
 import styles from './WingEditor.module.css'
-
-/** Half the A4 sheet's width and its length, in mm. */
-const HALF_WIDTH_MM = 105
-const LENGTH_MM = 297
 
 /** Which way an arrow key moves a point, in mm per step. */
 type Step = { dx: number; dy: number }
@@ -55,9 +54,8 @@ const fromSheetFraction = (left: number, top: number): WingPoint => ({
   y: top * LENGTH_MM,
 })
 
-/** SVG points for the outline, or its mirror image across the centre line. */
-const toSvgPoints = (wing: WingPoint[], side: 1 | -1): string =>
-  wing.map(({ x, y }) => `${side * x},${y}`).join(' ')
+/** A change refused for want of paper. */
+type Refusal = { from: Design; note: string }
 
 type Props = {
   design: Design
@@ -75,21 +73,32 @@ type Props = {
 const WingEditor: FC<Props> = ({ design, problems, onChange }) => {
   const sheetRef = useRef<HTMLDivElement>(null)
   const draggingRef = useRef<number | null>(null)
-  // The design a move was last refused from. The note about it only shows
-  // while that is still the design, so it never outlives a later change.
-  const [refusedFrom, setRefusedFrom] = useState<Design | null>(null)
-  const outOfPaper = refusedFrom === design
+  // The last change refused for want of paper, and the design it was
+  // refused from. The note about it only shows while that is still the
+  // design, so it never outlives a later change.
+  const [refusal, setRefusal] = useState<Refusal | null>(null)
+  const outOfPaper = refusal?.from === design ? refusal.note : null
   const usage = paperUsage(design)
 
-  /** Moves a point unless the wing would then need more than the sheet. */
-  const moveTo = (index: number, to: WingPoint) => {
-    const moved = { ...design, wing: design.wing.with(index, snapToSheet(to)) }
-    if (paperUsage(moved).remaining < 0) {
-      setRefusedFrom(design)
+  /**
+   * Changes the design unless it would then need more than the sheet holds.
+   * A change that saves paper always goes through, so a design that is
+   * somehow over budget can still be brought back within it.
+   */
+  const changeWithinPaper = (next: Design, note: string) => {
+    const needed = paperUsage(next)
+    if (needed.remaining < 0 && needed.used > usage.used) {
+      setRefusal({ from: design, note })
       return
     }
-    onChange(moved)
+    onChange(next)
   }
+
+  const moveTo = (index: number, to: WingPoint) =>
+    changeWithinPaper(
+      { ...design, wing: design.wing.with(index, snapToSheet(to)) },
+      'Not enough paper for that move.'
+    )
 
   const onKeyDown = (index: number) => (event: KeyboardEvent) => {
     const step = ARROW_STEPS[event.key]
@@ -151,6 +160,7 @@ const WingEditor: FC<Props> = ({ design, problems, onChange }) => {
             className={styles.wing}
             points={toSvgPoints(design.wing, 1)}
           />
+          <FoldMarks design={design} />
         </svg>
         {design.wing.map((point, index) => (
           <button
@@ -167,12 +177,14 @@ const WingEditor: FC<Props> = ({ design, problems, onChange }) => {
           />
         ))}
       </div>
+      <FoldControls
+        design={design}
+        onChange={(next) =>
+          changeWithinPaper(next, 'Not enough paper for that many nose folds.')
+        }
+      />
       <div role="alert" className={styles.problems}>
-        {outOfPaper && (
-          <Typography variant="body">
-            Not enough paper for that move.
-          </Typography>
-        )}
+        {outOfPaper && <Typography variant="body">{outOfPaper}</Typography>}
         {problems.map((problem) => (
           <Typography key={problem} variant="body">
             {problem}

@@ -13,8 +13,11 @@ const SHEET_LENGTH_MM = 297
 const MIN_WING_POINTS = 3
 const MAX_WING_POINTS = 16
 
-/** Allowed whole-number range of each fold setting, inclusive. */
-const FOLD_RANGES = {
+/**
+ * Allowed whole-number range of each fold setting, inclusive, as
+ * `[min, max]`. Every setting steps by 1.
+ */
+export const FOLD_RANGES = {
   noseFolds: [0, 4],
   elevatorBend: [-10, 10],
   wingtipFold: [0, 20],
