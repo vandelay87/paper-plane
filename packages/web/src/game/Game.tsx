@@ -1,10 +1,16 @@
 import { Typography } from '@akli-dev/ui'
 import { useEffect, useRef, useState, type FC, type KeyboardEvent } from 'react'
-import { CALM_CONDITIONS, simulateFlight } from '@akli-dev/paper-plane'
+import {
+  CALM_CONDITIONS,
+  simulateFlight,
+  validateDesign,
+} from '@akli-dev/paper-plane'
 import { DEFAULT_DESIGN } from './default-design'
+import { describeProblems } from './design-problems'
 import { FlightRenderer } from './FlightRenderer'
 import styles from './Game.module.css'
 import { aimBy, DEFAULT_ANGLE, powerAfter, toThrow } from './keyboard-throw'
+import WingEditor from './WingEditor'
 
 const RAISE_KEYS = new Set(['ArrowUp', 'ArrowRight'])
 const LOWER_KEYS = new Set(['ArrowDown', 'ArrowLeft'])
@@ -15,9 +21,12 @@ const Game: FC = () => {
   const meterRef = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<FlightRenderer | null>(null)
   const chargeStartRef = useRef<number | null>(null)
+  const [design, setDesign] = useState(DEFAULT_DESIGN)
   const [angle, setAngle] = useState(DEFAULT_ANGLE)
   const [charging, setCharging] = useState(false)
   const [lastDistance, setLastDistance] = useState<number | null>(null)
+  const validation = validateDesign(design)
+  const canThrow = validation.valid
 
   useEffect(() => {
     const renderer = new FlightRenderer(canvasRef.current!)
@@ -49,6 +58,7 @@ const Game: FC = () => {
   }, [charging])
 
   const startCharging = () => {
+    if (!canThrow) return
     chargeStartRef.current = performance.now()
     setCharging(true)
     // Bring a landed plane back to the hill-top for the next throw.
@@ -65,7 +75,7 @@ const Game: FC = () => {
     if (start === null) return
     cancelCharging()
     const thrown = toThrow(angle, powerAfter(performance.now() - start))
-    const flight = simulateFlight(DEFAULT_DESIGN, thrown, CALM_CONDITIONS)
+    const flight = simulateFlight(design, thrown, CALM_CONDITIONS)
     rendererRef.current?.play(flight, () => setLastDistance(flight.distance))
   }
 
@@ -91,6 +101,11 @@ const Game: FC = () => {
 
   return (
     <div className={styles.game}>
+      <WingEditor
+        design={design}
+        problems={validation.valid ? [] : describeProblems(validation.reasons)}
+        onChange={setDesign}
+      />
       {/* The throw area handles its own keys (arrows aim, Space charges), which
           is what role="application" announces; jsx-a11y does not count that
           role as interactive. */}
@@ -100,6 +115,7 @@ const Game: FC = () => {
         role="application"
         aria-label="Throw area"
         aria-describedby="game-instructions"
+        aria-disabled={!canThrow}
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         onKeyDown={onKeyDown}
@@ -112,8 +128,9 @@ const Game: FC = () => {
         <div ref={meterRef} className={styles.meterFill} />
       </div>
       <Typography variant="body" id="game-instructions">
-        Select the throw area, aim with the arrow keys, then hold Space to wind
-        up and release to throw.
+        {canThrow
+          ? 'Select the throw area, aim with the arrow keys, then hold Space to wind up and release to throw.'
+          : 'Fix your design to throw it.'}
       </Typography>
       <Typography variant="heading2" as="p" role="status">
         {lastDistance === null

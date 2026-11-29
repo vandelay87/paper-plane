@@ -1,0 +1,82 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  width: 100%;
+}
+
+/* The A4 sheet seen from above, nose at the top. */
+.sheet {
+  position: relative;
+  width: min(100%, calc(60dvh * 210 / 297));
+  aspect-ratio: 210 / 297;
+  border: var(--border-width-thick, 1.5px) solid var(--color-border-strong);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--color-surface);
+  /* Dragging a point moves the point, never the page. */
+  touch-action: none;
+}
+
+.drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.centreLine {
+  stroke: var(--color-border-strong);
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.wing {
+  fill: color-mix(in srgb, var(--color-primary) 20%, transparent);
+  stroke: var(--color-primary);
+  stroke-width: var(--border-width-thick, 1.5px);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A 44 px touch target centred on its point, drawn as a smaller dot. */
+.point {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.point::after {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: var(--border-width-thick, 1.5px) solid var(--color-surface);
+}
+
+.point:active {
+  cursor: grabbing;
+}
+
+.point:focus-visible {
+  outline: var(--focus-ring-outline);
+  outline-offset: calc(-1 * var(--focus-ring-outline-offset, 3px));
+}
+
+.problems:empty {
+  display: none;
+}
+
+.problems p {
+  margin: 0;
+  color: var(--color-error, var(--color-text));
+}
