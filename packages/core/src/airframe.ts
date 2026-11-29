@@ -5,7 +5,7 @@ import type { Design, WingPoint } from './types.js'
 // everything here is SI (metres, kilograms, radians).
 
 /** Paper drawn from the A4 sheet by each nose fold, in mm². */
-const NOSE_FOLD_PAPER_MM2 = 3000
+export const NOSE_FOLD_PAPER_MM2 = 3000
 
 /** Paper weight in kg/m² (80 gsm office paper). */
 const PAPER_DENSITY = 0.08
@@ -51,7 +51,7 @@ export type Airframe = {
 }
 
 /** Shoelace area of the half-wing outline, mm². */
-const halfWingArea = (wing: WingPoint[]): number => {
+export const halfWingArea = (wing: WingPoint[]): number => {
   let twice = 0
   wing.forEach((p, i) => {
     const q = wing[(i + 1) % wing.length]!
@@ -73,8 +73,11 @@ type Strip = {
   spread: number
 }
 
-/** Slices the outline along the line at spanwise position `x`. */
-const sliceAt = (wing: WingPoint[], x: number): Omit<Strip, 'x'> => {
+/**
+ * Where the outline's edges cross the chordwise line at spanwise position
+ * `x`, front to back, in mm.
+ */
+export const crossingsAt = (wing: WingPoint[], x: number): number[] => {
   const crossings: number[] = []
   wing.forEach((p, i) => {
     const q = wing[(i + 1) % wing.length]!
@@ -82,7 +85,12 @@ const sliceAt = (wing: WingPoint[], x: number): Omit<Strip, 'x'> => {
       crossings.push(p.y + ((x - p.x) * (q.y - p.y)) / (q.x - p.x))
     }
   })
-  crossings.sort((a, b) => a - b)
+  return crossings.sort((a, b) => a - b)
+}
+
+/** Slices the outline along the line at spanwise position `x`. */
+const sliceAt = (wing: WingPoint[], x: number): Omit<Strip, 'x'> => {
+  const crossings = crossingsAt(wing, x)
 
   let chord = 0
   let firstMoment = 0

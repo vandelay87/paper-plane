@@ -6,11 +6,14 @@ describe('@akli-dev/paper-plane', () => {
     expect(core.SIMULATION_VERSION).toBe(1)
   })
 
-  it('exports the simulation but none of its geometry or aerodynamics helpers', () => {
+  it('exports the simulation, validation and silhouette but none of their geometry or aerodynamics helpers', () => {
     expect(Object.keys(core).sort()).toEqual([
       'CALM_CONDITIONS',
       'SIMULATION_VERSION',
+      'deriveSilhouette',
+      'paperUsage',
       'simulateFlight',
+      'validateDesign',
     ])
   })
 
