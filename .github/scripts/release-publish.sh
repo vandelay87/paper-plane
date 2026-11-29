@@ -19,10 +19,10 @@ current_version="$(node -p "require('./${core_dir}/package.json').version")"
 # @changesets/cli's tag format for a package in a multi-package workspace.
 release_tag="${package_name}@${current_version}"
 
-# 0.0.0 is the never-released placeholder; the first changeset bumps it. Without
-# this guard the first ordinary merge to main would publish it.
+# 0.0.0 is the placeholder published by hand to create the package on npm (see
+# README), and is never released from CI or tagged. The first changeset bumps it.
 if [ "${current_version}" = "0.0.0" ]; then
-  echo "${package_name} is unreleased (0.0.0); nothing to publish."
+  echo "${package_name}@0.0.0 is the bootstrap placeholder; nothing to release."
   exit 0
 fi
 
