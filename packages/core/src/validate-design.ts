@@ -6,9 +6,19 @@ const HALF_SHEET_WIDTH_MM = 105
 /** The sheet's length, in mm. */
 const SHEET_LENGTH_MM = 297
 
-/** Fewest and most control points a half-wing outline may have. */
+/**
+ * Fewest and most control points a half-wing outline may have. The upper
+ * bound also caps the work validating an untrusted outline costs.
+ */
 const MIN_WING_POINTS = 3
 const MAX_WING_POINTS = 16
+
+/** Allowed whole-number range of each fold setting, inclusive. */
+const FOLD_RANGES = {
+  noseFolds: [0, 4],
+  elevatorBend: [-10, 10],
+  wingtipFold: [0, 20],
+} as const satisfies Record<string, readonly [number, number]>
 
 /** The whole A4 sheet every design is cut and folded from, in mm². */
 const A4_MM2 = 2 * HALF_SHEET_WIDTH_MM * SHEET_LENGTH_MM
@@ -30,19 +40,18 @@ export const paperUsage = (design: Design): PaperUsage => {
 
 /** One reason a design cannot be flown. */
 export type DesignProblem =
-  | {
-      code: 'out-of-range'
-      field: 'noseFolds' | 'elevatorBend' | 'wingtipFold'
-    }
+  /** A fold setting is not a whole number within its range. */
+  | { code: 'out-of-range'; field: keyof typeof FOLD_RANGES }
   /** The outline has fewer than 3 or more than 16 control points. */
   | { code: 'out-of-range'; field: 'wingPoints' }
-  /** A wing control point lies off the sheet or off the millimetre grid. */
+  /**
+   * The wing control point at index `point` lies off the sheet or off the
+   * millimetre grid.
+   */
   | { code: 'out-of-range'; field: 'wing'; point: number }
-
   /** The wing outline crosses, touches or doubles back on itself. */
-  | {
-      code: 'self-intersecting'
-    } /** The wing does not run along the body for any length. */
+  | { code: 'self-intersecting' }
+  /** The wing does not run along the body for any length. */
   | { code: 'detached-wing' }
   /** Wings and nose folds together need more paper than the sheet holds. */
   | { code: 'over-budget' }
@@ -51,8 +60,17 @@ export type DesignProblem =
 export type DesignValidation =
   { valid: true } | { valid: false; reasons: DesignProblem[] }
 
-const isWholeIn = (value: number, min: number, max: number): boolean =>
-  Number.isInteger(value) && value >= min && value <= max
+const isWholeIn = (value: unknown, min: number, max: number): boolean =>
+  Number.isInteger(value) &&
+  (value as number) >= min &&
+  (value as number) <= max
+
+/** Whether `p` is a point with whole-millimetre coordinates on the sheet. */
+const isOnSheet = (p: WingPoint | null | undefined): boolean =>
+  typeof p === 'object' &&
+  p !== null &&
+  isWholeIn(p.x, 0, HALF_SHEET_WIDTH_MM) &&
+  isWholeIn(p.y, 0, SHEET_LENGTH_MM)
 
 /**
  * Which side of the line through `a` and `b` the point `c` lies: positive,
@@ -123,44 +141,53 @@ const joinsBody = (wing: WingPoint[]): boolean =>
     return p.x === 0 && q.x === 0 && p.y !== q.y
   })
 
+/**
+ * Whether a design can be flown, and if not, every reason why not. Safe to
+ * call on untrusted input: malformed values are reported, never thrown on.
+ *
+ * The outline's shape (self-intersection, attachment and the paper budget)
+ * is only checked once the outline is a polygon of points on the sheet,
+ * since its shape means nothing before then.
+ */
 export const validateDesign = (design: Design): DesignValidation => {
   const reasons: DesignProblem[] = []
+  const wing: unknown = design.wing
 
-  const { length } = design.wing
-  let wingOnSheet = true
-  if (length < MIN_WING_POINTS || length > MAX_WING_POINTS) {
-    wingOnSheet = false
+  let outlineCheckable = true
+  if (
+    !Array.isArray(wing) ||
+    wing.length < MIN_WING_POINTS ||
+    wing.length > MAX_WING_POINTS
+  ) {
+    outlineCheckable = false
     reasons.push({ code: 'out-of-range', field: 'wingPoints' })
+  } else {
+    wing.forEach((p: WingPoint | null, point) => {
+      if (!isOnSheet(p)) {
+        outlineCheckable = false
+        reasons.push({ code: 'out-of-range', field: 'wing', point })
+      }
+    })
   }
-  design.wing.forEach((p, point) => {
-    if (
-      !isWholeIn(p.x, 0, HALF_SHEET_WIDTH_MM) ||
-      !isWholeIn(p.y, 0, SHEET_LENGTH_MM)
-    ) {
-      wingOnSheet = false
-      reasons.push({ code: 'out-of-range', field: 'wing', point })
+  for (const [field, [min, max]] of Object.entries(FOLD_RANGES)) {
+    if (!isWholeIn(design[field as keyof typeof FOLD_RANGES], min, max)) {
+      reasons.push({
+        code: 'out-of-range',
+        field: field as keyof typeof FOLD_RANGES,
+      })
     }
-  })
-  if (!isWholeIn(design.noseFolds, 0, 4)) {
-    reasons.push({ code: 'out-of-range', field: 'noseFolds' })
-  }
-  if (!isWholeIn(design.elevatorBend, -10, 10)) {
-    reasons.push({ code: 'out-of-range', field: 'elevatorBend' })
-  }
-  if (!isWholeIn(design.wingtipFold, 0, 20)) {
-    reasons.push({ code: 'out-of-range', field: 'wingtipFold' })
   }
 
-  // The outline's shape only means something once it is a polygon on the
-  // sheet.
-  if (wingOnSheet && selfIntersects(design.wing)) {
-    reasons.push({ code: 'self-intersecting' })
-  }
-  if (wingOnSheet && !joinsBody(design.wing)) {
-    reasons.push({ code: 'detached-wing' })
-  }
-  if (paperUsage(design).remaining < 0) {
-    reasons.push({ code: 'over-budget' })
+  if (outlineCheckable) {
+    if (selfIntersects(design.wing)) {
+      reasons.push({ code: 'self-intersecting' })
+    }
+    if (!joinsBody(design.wing)) {
+      reasons.push({ code: 'detached-wing' })
+    }
+    if (paperUsage(design).remaining < 0) {
+      reasons.push({ code: 'over-budget' })
+    }
   }
 
   return reasons.length === 0 ? { valid: true } : { valid: false, reasons }
