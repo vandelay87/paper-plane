@@ -41,6 +41,11 @@ export default [
       import: importPlugin,
       vitest,
     },
+    settings: {
+      // Core is a workspace package. Without this, import/order classifies it
+      // as external or not depending on whether core's dist/ has been built.
+      'import-x/internal-regex': '^@akli-dev/paper-plane$',
+    },
     rules: sharedRules,
   },
   {
