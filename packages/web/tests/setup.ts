@@ -13,6 +13,10 @@ window.ResizeObserver = class {
   disconnect() {}
 }
 
+// jsdom has no canvas; without this stub every getContext call logs a
+// "not implemented" error. The renderer copes with having no context.
+HTMLCanvasElement.prototype.getContext = () => null
+
 afterEach(() => {
   cleanup()
   localStorage.clear()
