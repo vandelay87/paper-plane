@@ -73,8 +73,11 @@ type Strip = {
   spread: number
 }
 
-/** Slices the outline along the line at spanwise position `x`. */
-const sliceAt = (wing: WingPoint[], x: number): Omit<Strip, 'x'> => {
+/**
+ * Where the outline's edges cross the chordwise line at spanwise position
+ * `x`, front to back, in mm.
+ */
+export const crossingsAt = (wing: WingPoint[], x: number): number[] => {
   const crossings: number[] = []
   wing.forEach((p, i) => {
     const q = wing[(i + 1) % wing.length]!
@@ -82,7 +85,12 @@ const sliceAt = (wing: WingPoint[], x: number): Omit<Strip, 'x'> => {
       crossings.push(p.y + ((x - p.x) * (q.y - p.y)) / (q.x - p.x))
     }
   })
-  crossings.sort((a, b) => a - b)
+  return crossings.sort((a, b) => a - b)
+}
+
+/** Slices the outline along the line at spanwise position `x`. */
+const sliceAt = (wing: WingPoint[], x: number): Omit<Strip, 'x'> => {
+  const crossings = crossingsAt(wing, x)
 
   let chord = 0
   let firstMoment = 0

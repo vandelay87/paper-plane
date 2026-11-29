@@ -1,35 +1,52 @@
+import { crossingsAt } from './airframe.js'
 import type { Design, WingPoint } from './types.js'
 
-/** Grid the silhouette snaps to, in mm: coarse enough to hide the design. */
+/** Grid the silhouette snaps to, in mm. */
 const GRID_MM = 10
+
+/**
+ * Where the edges are measured, as fractions of the half-span: the middle
+ * of the root, middle and tip thirds of the wing.
+ */
+const STATIONS = [1 / 6, 1 / 2, 5 / 6] as const
+/** Where each measurement is drawn, as fractions of the half-span. */
+const PLACEMENTS = [0, 1 / 2, 1] as const
 
 /**
  * A low-detail outline of a design: enough to show its rough shape on the
  * leaderboard, not enough to rebuild the plane.
  */
 export type Silhouette = {
-  /** The half-wing outline on a 10 mm grid; the other half mirrors it. */
+  /**
+   * The half-wing as six points on a 10 mm grid: the leading edge from
+   * root to tip, then the trailing edge from tip to root. The other half
+   * mirrors it.
+   */
   wing: WingPoint[]
 }
-
-const isSamePoint = (p: WingPoint, q: WingPoint): boolean =>
-  p.x === q.x && p.y === q.y
 
 const snap = (mm: number): number => Math.round(mm / GRID_MM) * GRID_MM
 
 /**
- * The half-wing outline snapped to a coarse grid, with neighbouring points
- * that land together merged. Nose folds, elevator bend and wingtip fold are
- * left out.
+ * Measures the leading and trailing edges at three fixed spanwise stations
+ * and joins them into a six-point outline on a coarse grid. However many
+ * control points the wing has, and wherever they sit, only that envelope
+ * survives. Nose folds, elevator bend and wingtip fold are left out.
  */
 export const deriveSilhouette = (design: Design): Silhouette => {
-  const wing: WingPoint[] = []
-  for (const p of design.wing) {
-    const point = { x: snap(p.x), y: snap(p.y) }
-    const last = wing.at(-1)
-    if (!last || !isSamePoint(last, point)) wing.push(point)
+  const halfSpan = Math.max(0, ...design.wing.map((p) => p.x))
+  const edges = STATIONS.map((station, i) => {
+    const crossings = crossingsAt(design.wing, halfSpan * station)
+    return {
+      x: snap(halfSpan * PLACEMENTS[i]!),
+      front: snap(crossings[0] ?? 0),
+      back: snap(crossings.at(-1) ?? 0),
+    }
+  })
+  return {
+    wing: [
+      ...edges.map(({ x, front }) => ({ x, y: front })),
+      ...edges.toReversed().map(({ x, back }) => ({ x, y: back })),
+    ],
   }
-  // The outline is closed, so its last point also neighbours its first.
-  if (wing.length > 1 && isSamePoint(wing.at(-1)!, wing[0]!)) wing.pop()
-  return { wing }
 }
