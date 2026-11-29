@@ -5,7 +5,7 @@ import type { Design, WingPoint } from './types.js'
 // everything here is SI (metres, kilograms, radians).
 
 /** Paper drawn from the A4 sheet by each nose fold, in mm². */
-const NOSE_FOLD_PAPER_MM2 = 3000
+export const NOSE_FOLD_PAPER_MM2 = 3000
 
 /** Paper weight in kg/m² (80 gsm office paper). */
 const PAPER_DENSITY = 0.08
@@ -51,7 +51,7 @@ export type Airframe = {
 }
 
 /** Shoelace area of the half-wing outline, mm². */
-const halfWingArea = (wing: WingPoint[]): number => {
+export const halfWingArea = (wing: WingPoint[]): number => {
   let twice = 0
   wing.forEach((p, i) => {
     const q = wing[(i + 1) % wing.length]!
