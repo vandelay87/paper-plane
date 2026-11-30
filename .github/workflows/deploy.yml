@@ -1,0 +1,43 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Never cancel a run in progress: it could be interrupted mid sync, leaving
+  # the bucket half old, half new. Queued runs still deploy the latest main.
+  cancel-in-progress: false
+
+permissions:
+  id-token: write # OIDC token to assume the paper-plane-deploy role
+  contents: read
+
+jobs:
+  # Mirrors the other app repos' deploy workflows: build, sync the static files
+  # to the app's bucket root, invalidate CloudFront. PRs are checked by ci.yml,
+  # so this runs on main only, like personal-website's.
+  # The role, bucket and distribution come from akli-infrastructure; the bucket
+  # name and distribution ID are this repo's Actions variables.
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - name: Build
+        run: pnpm --filter web build
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::713881813802:role/paper-plane-deploy
+          aws-region: eu-west-2
+
+      - name: Deploy to S3
+        run: aws s3 sync ./packages/web/dist s3://${{ vars.AWS_S3_BUCKET_NAME }} --delete
+
+      - name: Invalidate CloudFront
+        run: aws cloudfront create-invalidation --distribution-id ${{ vars.AWS_CLOUDFRONT_DISTRIBUTION_ID }} --paths "/*"
