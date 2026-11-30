@@ -1,7 +1,4 @@
-import type { Throw } from '@akli-dev/paper-plane'
-
-const MIN_ANGLE = -30
-const MAX_ANGLE = 60
+import { clamp, MAX_ANGLE, MIN_ANGLE } from './throw-steps'
 
 /** Where the aim starts: a gentle upward throw. */
 export const DEFAULT_ANGLE = 10
@@ -16,9 +13,6 @@ const AIM_STEP = 1
  */
 const POWER_CYCLE_MS = 2000
 
-const clamp = (value: number, min: number, max: number): number =>
-  Math.min(max, Math.max(min, value))
-
 /** The aim after moving it by a number of arrow key presses. */
 export const aimBy = (angle: number, presses: number): number =>
   clamp(angle + presses * AIM_STEP, MIN_ANGLE, MAX_ANGLE)
@@ -28,9 +22,3 @@ export const powerAfter = (heldMs: number): number => {
   const phase = (Math.max(0, heldMs) % POWER_CYCLE_MS) / (POWER_CYCLE_MS / 2)
   return (phase <= 1 ? phase : 2 - phase) * 100
 }
-
-/** Rounds an aim and power to a Throw's steps and ranges. */
-export const toThrow = (angle: number, power: number): Throw => ({
-  angle: clamp(Math.round(angle * 2) / 2, MIN_ANGLE, MAX_ANGLE),
-  power: clamp(Math.round(power), 0, 100),
-})

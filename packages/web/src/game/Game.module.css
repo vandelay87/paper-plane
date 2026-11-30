@@ -15,7 +15,10 @@
   border: var(--border-width-thick, 1.5px) solid var(--color-border-strong);
   border-radius: var(--radius-lg, 12px);
   overflow: hidden;
+  /* Dragging to throw must not scroll the page or select text. */
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 @media (orientation: landscape) {
