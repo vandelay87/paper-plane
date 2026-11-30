@@ -15,8 +15,9 @@ permissions:
   contents: read
 
 jobs:
-  # Mirrors the other app repos' deploy workflows (pokedex, sand-box): build,
-  # sync the static files to the app's bucket root, invalidate CloudFront.
+  # Mirrors the other app repos' deploy workflows: build, sync the static files
+  # to the app's bucket root, invalidate CloudFront. PRs are checked by ci.yml,
+  # so this runs on main only, like personal-website's.
   # The role, bucket and distribution come from akli-infrastructure; the bucket
   # name and distribution ID are this repo's Actions variables.
   deploy:
