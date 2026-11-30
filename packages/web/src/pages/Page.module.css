@@ -1,0 +1,18 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 0.75rem);
+  width: 100%;
+  max-width: var(--max-w-reading, 720px);
+  min-width: 0;
+}
+
+.wide {
+  max-width: 1100px;
+}
+
+/* Focus lands here on navigation only to announce the page; it is not a
+   control, so it shows no ring. */
+.heading:focus {
+  outline: none;
+}

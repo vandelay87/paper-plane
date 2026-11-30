@@ -194,7 +194,7 @@ The public subdomain is `plane.akli.dev`. Everything else uses `paper-plane`: th
   - **Leaderboard** (`/leaderboard`): the top entries, "Show more", the pinned player row, and replays.
 - The header has Fly, Hangar and Leaderboard links on every page, with the current page marked (`aria-current="page"`).
 - The current design autosaves, so moving between pages never loses work. An invalid saved design is never thrown: Fly says why and links to the Hangar instead.
-- Mobile layout: on a portrait phone, the Fly page's plane card is a compact full-width strip above the canvas (a small silhouette and an "Edit plane" button), so the canvas keeps the full width for throwing. On wide screens the card sits beside the canvas.
+- Mobile layout: on a portrait phone, the Fly page's plane card is a compact full-width strip below the game (a small silhouette and an "Edit plane" button), so the canvas is the first thing seen and keeps the full width for throwing. On wide screens the card sits beside the canvas.
 - Deep links work because the site's CloudFront distribution serves `index.html` for unknown paths.
 
 ### Rendering (web)

@@ -9,11 +9,14 @@ describe('App shell', () => {
     mockSystemTheme(false)
   })
 
-  it('shows the game title and a game area', () => {
+  it('opens on the Fly page, under the game name', () => {
     render(<App />)
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Paper Plane' })
+      screen.getByRole('link', { name: 'Paper Plane' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Fly' })
     ).toBeInTheDocument()
     expect(screen.getByRole('main')).toBeInTheDocument()
   })

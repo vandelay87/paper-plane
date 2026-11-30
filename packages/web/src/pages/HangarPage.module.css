@@ -1,0 +1,10 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 0.5rem);
+}
+
+/* Touch targets of at least 44 px on a phone. */
+.actions > * {
+  min-height: 44px;
+}

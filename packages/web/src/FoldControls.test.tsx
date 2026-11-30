@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { expectNoA11yViolations, mockSystemTheme } from '../tests/setup'
+import { expectNoA11yViolations, mockSystemTheme, openAt } from '../tests/setup'
 import App from './App'
 
 const setup = () => {
   const user = userEvent.setup()
+  openAt('/hangar')
   render(<App />)
   return { user }
 }
@@ -17,8 +18,10 @@ const slider = (name: RegExp) => screen.getByRole('slider', { name })
 const setSlider = (name: RegExp, value: number) =>
   fireEvent.change(slider(name), { target: { value: String(value) } })
 
-// Throws play back in real time; see Throw.test.tsx for this fake clock.
-const throwAtHalfPower = async (user: ReturnType<typeof userEvent.setup>) => {
+// Takes the design to the Fly page and throws it. Throws play back in real
+// time; see Throw.test.tsx for this fake clock.
+const flyAtHalfPower = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: 'Fly it' }))
   screen.getByRole('application', { name: /throw/i }).focus()
   await user.keyboard('[Space>]')
   act(() => vi.advanceTimersByTime(500))
@@ -93,7 +96,7 @@ describe('Fold controls', () => {
     const { user } = setup()
 
     setSlider(name, value)
-    await throwAtHalfPower(user)
+    await flyAtHalfPower(user)
 
     // The default plane flies 33.5 m from this throw.
     expect(screen.getByRole('status')).toHaveTextContent(/last throw/i)
