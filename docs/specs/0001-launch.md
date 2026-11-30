@@ -12,7 +12,7 @@ The personal website at akli.dev has an Apps page listing small standalone apps,
 
 **Paper Plane**: a design-then-throw game. The player shapes a paper plane from a single A4 sheet (wing outline, nose folds, elevator bend, wingtip folds), throws it from a hill-top with a pull-back-and-flick gesture, and watches it glide over flat ground. The score is horizontal distance. There is no control once the plane is in the air: the design and the throw are the whole skill.
 
-The game lives in its own repo and is served at `plane.akli.dev`, like the other apps. A single all-time leaderboard shows the best distance per player, with a silhouette of each plane and a replay of its flight. Scores cannot be faked: the browser submits the design and throw, and the server re-runs the deterministic flight simulation to compute the distance itself.
+Designing and throwing happen on separate pages. The homepage is **Fly**, where the player throws; the **Hangar** is where they shape their plane; and the **Leaderboard** has its own page. The game lives in its own repo and is served at `plane.akli.dev`, like the other apps. A single all-time leaderboard shows the best distance per player, with a silhouette of each plane and a replay of its flight. Scores cannot be faked: the browser submits the design and throw, and the server re-runs the deterministic flight simulation to compute the distance itself.
 
 ## User Stories
 
@@ -83,6 +83,15 @@ The game lives in its own repo and is served at `plane.akli.dev`, like the other
 48. As a competitive player, I want the exact design and throw of other entries never to be exposed, so that top designs cannot be copied and the board keeps a wide variety of scores.
 49. As a competitive player, I want every score on the board to have been computed by the server, so that I can trust that nobody faked their distance.
 50. As a competitive player, I want excessive submissions rate-limited, so that the service cannot be flooded.
+
+### Pages and navigation
+
+68. As a new player, I want the homepage to be where I throw, with a default plane ready, so that I can play straight away and learn the game before designing.
+69. As a player, I want designing my plane to happen on its own page (the Hangar), separate from throwing, so that each screen has room for its job, especially on a phone.
+70. As a player on the Fly page, I want to see my current plane with an obvious way to edit it, so that I know the design is mine to change.
+71. As a player in the Hangar, I want a clear "Fly it" action that takes me to throw, and to be told why if my plane cannot fly yet, so that switching between tweaking and throwing is one step.
+72. As a visitor, I want the leaderboard on its own page, reachable from every page, so that I can browse it without the game in the way.
+73. As a mobile player, I want every page to work in portrait, with the throw area using the full width, so that the game is comfortable on a phone.
 
 ### Versions and fairness over time
 
@@ -177,6 +186,17 @@ The public subdomain is `plane.akli.dev`. Everything else uses `paper-plane`: th
 - **Keyboard**: the arrow keys aim, and holding Space charges a power meter. Releasing throws.
 - **Display**: exact values are never displayed.
 
+### Pages and navigation (web)
+
+- Three routes, each a page with its own document title. Focus moves to the page heading on navigation.
+  - **Fly** (`/`, the homepage): the hill-top canvas and throw, the last throw and personal best, and later the player's rank. A plane card shows the current design's silhouette with an "Edit plane" link to the Hangar. After a throw, a quiet "Tweak your plane?" prompt beside the distance also links there.
+  - **Hangar** (`/hangar`): the wing outline editor, fold controls, paper budget, validation messages, and loading the personal-best design. The main action is "Fly it", which goes to Fly. It is disabled while the design is invalid, and the reasons are shown.
+  - **Leaderboard** (`/leaderboard`): the top entries, "Show more", the pinned player row, and replays.
+- The header has Fly, Hangar and Leaderboard links on every page, with the current page marked (`aria-current="page"`).
+- The current design autosaves, so moving between pages never loses work. An invalid saved design is never thrown: Fly says why and links to the Hangar instead.
+- Mobile layout: on a portrait phone, the Fly page's plane card is a compact full-width strip above the canvas (a small silhouette and an "Edit plane" button), so the canvas keeps the full width for throwing. On wide screens the card sits beside the canvas.
+- Deep links work because the site's CloudFront distribution serves `index.html` for unknown paths.
+
 ### Rendering (web)
 
 - A plain canvas renderer class, mounted by React and driven by `requestAnimationFrame`. It is given flights or flight paths to draw and holds no game logic.
@@ -252,6 +272,7 @@ Tests exercise each module only through its public interface and assert on exter
    - Short gestures are not a throw.
    - Outputs are rounded to the defined steps.
 5. **Web app via React Testing Library**, with the leaderboard API mocked at the fetch layer. It covers:
+   - navigation between Fly, Hangar and Leaderboard, the Fly page's plane card, "Fly it", and the invalid-design guard
    - keyboard design editing and the paper budget readout
    - validation messages
    - the keyboard throw
@@ -312,9 +333,10 @@ Each ticket is a vertical slice that ends in something verifiable. They are trac
 | 15  | [Submission rate limiting](https://github.com/vandelay87/akli-infrastructure/issues/287)                         | akli-infrastructure | 13         |
 | 16  | [Automatic rescoring on simulation version change](https://github.com/vandelay87/akli-infrastructure/issues/288) | akli-infrastructure | 13         |
 | 17  | [Owner moderation script](https://github.com/vandelay87/akli-infrastructure/issues/289)                          | akli-infrastructure | 13         |
-| 18  | [Submit personal bests and manage display name](https://github.com/vandelay87/paper-plane/issues/13)             | paper-plane         | 10, 13     |
-| 19  | [Leaderboard view with Show more and pinned player row](https://github.com/vandelay87/paper-plane/issues/14)     | paper-plane         | 14, 18     |
-| 20  | [Watch a replay of any leaderboard entry](https://github.com/vandelay87/paper-plane/issues/15)                   | paper-plane         | 19         |
-| 21  | [Add Paper Plane card to the Apps page](https://github.com/vandelay87/personal-website/issues/495)               | personal-website    | 12, 20     |
+| 18  | [Separate Fly, Hangar and Leaderboard pages](https://github.com/vandelay87/paper-plane/issues/31)                | paper-plane         | 10         |
+| 19  | [Submit personal bests and manage display name](https://github.com/vandelay87/paper-plane/issues/13)             | paper-plane         | 10, 13, 18 |
+| 20  | [Leaderboard page with Show more and pinned player row](https://github.com/vandelay87/paper-plane/issues/14)     | paper-plane         | 14, 18, 19 |
+| 21  | [Watch a replay of any leaderboard entry](https://github.com/vandelay87/paper-plane/issues/15)                   | paper-plane         | 20         |
+| 22  | [Add Paper Plane card to the Apps page](https://github.com/vandelay87/personal-website/issues/495)               | personal-website    | 12, 21     |
 
 Release order once the backend exists: publish core, then deploy akli-infrastructure with the bumped pin (rescoring runs), then deploy the game.
