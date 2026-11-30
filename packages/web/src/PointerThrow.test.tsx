@@ -120,10 +120,7 @@ describe('Pointer throw', () => {
 
     flick(stage, { release: false })
 
-    const folds = screen.getByRole('group', { name: 'Folds' }).textContent!
-    expect(document.body.textContent!.replace(folds, '')).not.toMatch(
-      /°|%|degrees|power:/i
-    )
+    expect(document.body).not.toHaveTextContent(/°|%|degrees|power:/i)
     expect(document.querySelector('[aria-valuenow]')).toBeNull()
   })
 

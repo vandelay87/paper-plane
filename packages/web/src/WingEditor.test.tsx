@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { expectNoA11yViolations, mockSystemTheme } from '../tests/setup'
+import { expectNoA11yViolations, mockSystemTheme, openAt } from '../tests/setup'
 import App from './App'
 
 const setup = () => {
   const user = userEvent.setup()
+  openAt('/hangar')
   render(<App />)
   return { user }
 }
@@ -13,8 +14,12 @@ const setup = () => {
 const wingPoint = (n: number) =>
   screen.getByRole('button', { name: new RegExp(`^wing point ${n}\\b`, 'i') })
 
-// Throws play back in real time; see Throw.test.tsx for this fake clock.
-const throwAtHalfPower = async (user: ReturnType<typeof userEvent.setup>) => {
+const flyIt = () => screen.getByRole('button', { name: 'Fly it' })
+
+// Takes the design to the Fly page and throws it. Throws play back in real
+// time; see Throw.test.tsx for this fake clock.
+const flyAtHalfPower = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(flyIt())
   screen.getByRole('application', { name: /throw/i }).focus()
   await user.keyboard('[Space>]')
   act(() => vi.advanceTimersByTime(500))
@@ -124,7 +129,7 @@ describe('Wing outline editor', () => {
     )
   })
 
-  it('explains why a self-intersecting wing cannot fly and blocks throws', async () => {
+  it('explains why a self-intersecting wing cannot fly and holds it back', async () => {
     const { user } = setup()
 
     // Dragging the leading tip behind the trailing tip crosses the outline.
@@ -134,8 +139,10 @@ describe('Wing outline editor', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'The wing outline crosses over itself.'
     )
-    await throwAtHalfPower(user)
-    expect(screen.getByRole('status')).not.toHaveTextContent(/last throw/i)
+    expect(flyIt()).toBeDisabled()
+    expect(flyIt()).toHaveAccessibleDescription(
+      'The wing outline crosses over itself.'
+    )
   })
 
   it('explains that a wing detached from the body cannot fly', async () => {
@@ -147,14 +154,14 @@ describe('Wing outline editor', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'The wing must join the body along the centre line.'
     )
-    await throwAtHalfPower(user)
-    expect(screen.getByRole('status')).not.toHaveTextContent(/last throw/i)
+    expect(flyIt()).toBeDisabled()
 
-    // Fixing the design clears the reason and allows throws again.
+    // Fixing the design clears the reason and lets it fly again.
     wingPoint(1).focus()
     await user.keyboard('{ArrowLeft}')
     expect(screen.getByRole('alert')).toBeEmptyDOMElement()
-    await throwAtHalfPower(user)
+    expect(flyIt()).toBeEnabled()
+    await flyAtHalfPower(user)
     expect(screen.getByRole('status')).toHaveTextContent('Last throw: 33.5 m')
   })
 
@@ -166,7 +173,7 @@ describe('Wing outline editor', () => {
     await user.keyboard('{Shift>}{ArrowRight}{/Shift}')
     wingPoint(3).focus()
     await user.keyboard('{Shift>}{ArrowRight}{/Shift}')
-    await throwAtHalfPower(user)
+    await flyAtHalfPower(user)
 
     expect(screen.getByRole('status')).toHaveTextContent(/last throw/i)
     expect(screen.getByRole('status')).not.toHaveTextContent('33.5 m')

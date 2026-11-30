@@ -1,4 +1,4 @@
-import { Button, Typography } from '@akli-dev/ui'
+import { Link, Typography } from '@akli-dev/ui'
 import {
   useEffect,
   useRef,
@@ -10,25 +10,15 @@ import {
 import {
   CALM_CONDITIONS,
   simulateFlight,
-  validateDesign,
+  type Design,
   type Throw,
 } from '@akli-dev/paper-plane'
-import { DEFAULT_DESIGN } from './default-design'
-import { describeProblems } from './design-problems'
 import { flickPreview, flickToThrow, type PointerSample } from './flick-throw'
 import { FlightRenderer } from './FlightRenderer'
 import styles from './Game.module.css'
 import { aimBy, DEFAULT_ANGLE, powerAfter } from './keyboard-throw'
-import {
-  ensurePlayerId,
-  loadDesign,
-  loadPersonalBest,
-  saveDesign,
-  savePersonalBest,
-  type PersonalBest,
-} from './local-store'
+import type { PersonalBest } from './local-store'
 import { toThrow } from './throw-steps'
-import WingEditor from './WingEditor'
 
 const RAISE_KEYS = new Set(['ArrowUp', 'ArrowRight'])
 const LOWER_KEYS = new Set(['ArrowDown', 'ArrowLeft'])
@@ -49,25 +39,30 @@ const toSample = (
   t: event.timeStamp,
 })
 
-const Game: FC = () => {
+type Props = {
+  /** The plane to throw; it must be one that can fly. */
+  design: Design
+  /**
+   * Called with each throw once its distance is settled: when it lands, or
+   * when it is cut short by throwing again or by leaving the page.
+   */
+  onAttempt: (attempt: PersonalBest) => void
+}
+
+/**
+ * The hill-top: aim and throw the plane, by pointer or keyboard, and watch
+ * it fly. Shows the last throw.
+ */
+const Game: FC<Props> = ({ design, onAttempt }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const meterRef = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<FlightRenderer | null>(null)
   const chargeStartRef = useRef<number | null>(null)
   const gestureRef = useRef<Gesture | null>(null)
-  const [design, setDesign] = useState(() => loadDesign() ?? DEFAULT_DESIGN)
   const [angle, setAngle] = useState(DEFAULT_ANGLE)
   const [charging, setCharging] = useState(false)
   const [lastDistance, setLastDistance] = useState<number | null>(null)
-  const [best, setBest] = useState(loadPersonalBest)
-  const bestRef = useRef(best)
   const inFlightRef = useRef<PersonalBest | null>(null)
-  const validation = validateDesign(design)
-  const canThrow = validation.valid
-
-  useEffect(() => {
-    ensurePlayerId()
-  }, [])
 
   useEffect(() => {
     const renderer = new FlightRenderer(canvasRef.current!)
@@ -78,13 +73,18 @@ const Game: FC = () => {
     }
   }, [])
 
+  // A flight cut short by leaving the page was settled when it left the
+  // hand, so it still counts.
+  useEffect(
+    () => () => {
+      if (inFlightRef.current) onAttempt(inFlightRef.current)
+    },
+    [onAttempt]
+  )
+
   useEffect(() => {
     rendererRef.current?.aim(angle)
   }, [angle])
-
-  useEffect(() => {
-    saveDesign(design)
-  }, [design])
 
   // Animate the power meter while Space is held. It is drawn as a bar only:
   // the exact power is never shown.
@@ -103,7 +103,6 @@ const Game: FC = () => {
   }, [charging])
 
   const startCharging = () => {
-    if (!canThrow) return
     chargeStartRef.current = performance.now()
     setCharging(true)
     // Bring a landed plane back to the hill-top for the next throw.
@@ -115,26 +114,17 @@ const Game: FC = () => {
     setCharging(false)
   }
 
-  const recordIfBest = (attempt: PersonalBest) => {
-    const current = bestRef.current
-    if (current === null || attempt.distance > current.distance) {
-      savePersonalBest(attempt)
-      bestRef.current = attempt
-      setBest(attempt)
-    }
-  }
-
   const throwPlane = (thrown: Throw) => {
     const flight = simulateFlight(design, thrown, CALM_CONDITIONS)
     // Throwing again cuts the flight in the air short, but its distance was
     // settled when it left the hand, so it still counts towards the best.
-    if (inFlightRef.current) recordIfBest(inFlightRef.current)
+    if (inFlightRef.current) onAttempt(inFlightRef.current)
     const attempt = { distance: flight.distance, design, throw: thrown }
     inFlightRef.current = attempt
     rendererRef.current?.play(flight, () => {
       inFlightRef.current = null
       setLastDistance(flight.distance)
-      recordIfBest(attempt)
+      onAttempt(attempt)
     })
   }
 
@@ -146,7 +136,7 @@ const Game: FC = () => {
   }
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!canThrow || !event.isPrimary || event.button !== 0) return
+    if (!event.isPrimary || event.button !== 0) return
     if (gestureRef.current || chargeStartRef.current !== null) return
     const stage = event.currentTarget
     // Keep receiving the gesture even if the pointer leaves the throw area.
@@ -189,8 +179,7 @@ const Game: FC = () => {
     if (releasedAt.t > last.t) gesture.samples.push(releasedAt)
     const thrown = flickToThrow(gesture.samples)
     endGesture()
-    // The design may have been edited, by keyboard, during the gesture.
-    if (thrown && canThrow) throwPlane(thrown)
+    if (thrown) throwPlane(thrown)
   }
 
   const onPointerCancel = (event: PointerEvent<HTMLDivElement>) => {
@@ -230,11 +219,6 @@ const Game: FC = () => {
 
   return (
     <div className={styles.game}>
-      <WingEditor
-        design={design}
-        problems={validation.valid ? [] : describeProblems(validation.reasons)}
-        onChange={setDesign}
-      />
       {/* The throw area handles its own keys (arrows aim, Space charges), which
           is what role="application" announces; jsx-a11y does not count that
           role as interactive. */}
@@ -244,7 +228,6 @@ const Game: FC = () => {
         role="application"
         aria-label="Throw area"
         aria-describedby="game-instructions"
-        aria-disabled={!canThrow}
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         onKeyDown={onKeyDown}
@@ -261,29 +244,21 @@ const Game: FC = () => {
         <div ref={meterRef} className={styles.meterFill} />
       </div>
       <Typography variant="body" id="game-instructions">
-        {canThrow
-          ? 'Press on the throw area, pull back, then flick forward and let go. Or select it, aim with the arrow keys, then hold Space to wind up and release to throw.'
-          : 'Fix your design to throw it.'}
+        Press on the throw area, pull back, then flick forward and let go. Or
+        select it, aim with the arrow keys, then hold Space to wind up and
+        release to throw.
       </Typography>
-      <Typography variant="heading2" as="p" role="status">
-        {lastDistance === null
-          ? 'Throw to see how far your plane flies.'
-          : `Last throw: ${lastDistance.toFixed(1)} m`}
-      </Typography>
-      <div className={styles.best}>
-        <Typography variant="body">
-          {best === null
-            ? 'No personal best yet'
-            : `Personal best: ${best.distance.toFixed(1)} m`}
+      <div className={styles.result}>
+        <Typography variant="heading2" as="p" role="status">
+          {lastDistance === null
+            ? 'Throw to see how far your plane flies.'
+            : `Last throw: ${lastDistance.toFixed(1)} m`}
         </Typography>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={best === null}
-          onClick={() => best && setDesign(best.design)}
-        >
-          Load best design
-        </Button>
+        {lastDistance !== null && (
+          <Link to="/hangar" tone="muted" underline>
+            Tweak your plane?
+          </Link>
+        )}
       </div>
     </div>
   )

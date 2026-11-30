@@ -1,13 +1,18 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mockSystemTheme } from '../tests/setup'
+import { mockSystemTheme, openAt } from '../tests/setup'
 import App from './App'
 
 const wingPoint = (n: number) =>
   screen.getByRole('button', { name: new RegExp(`^wing point ${n}\\b`, 'i') })
 
 const slider = (name: RegExp) => screen.getByRole('slider', { name })
+
+const goTo = (
+  user: ReturnType<typeof userEvent.setup>,
+  page: 'Fly' | 'Hangar'
+) => user.click(screen.getByRole('link', { name: page }))
 
 // A page reload is an unmount followed by a fresh render: only what the game
 // left in localStorage survives it.
@@ -58,6 +63,7 @@ describe('Player ID', () => {
 describe('Saved design', () => {
   beforeEach(() => {
     mockSystemTheme(false)
+    openAt('/hangar')
   })
 
   afterEach(() => {
@@ -80,7 +86,13 @@ describe('Saved design', () => {
     expect(wingPoint(2)).toHaveAccessibleName(
       'Wing point 2: 94 mm out, 110 mm back'
     )
-    expect(personalBest()).toHaveTextContent('No personal best yet')
+
+    // Kept for the whole visit, even with nowhere to save it.
+    await goTo(user, 'Fly')
+    await goTo(user, 'Hangar')
+    expect(wingPoint(2)).toHaveAccessibleName(
+      'Wing point 2: 94 mm out, 110 mm back'
+    )
   })
 
   it('restores the design the player was editing after a reload', async () => {
@@ -203,6 +215,7 @@ describe('Personal best', () => {
   })
 
   it('cannot be loaded before there is one', () => {
+    openAt('/hangar')
     render(<App />)
 
     expect(
@@ -214,6 +227,7 @@ describe('Personal best', () => {
     const user = userEvent.setup()
     render(<App />)
     await throwFor(user, 500)
+    await goTo(user, 'Hangar')
     wingPoint(2).focus()
     await user.keyboard('{ArrowLeft}{ArrowLeft}')
     fireEvent.change(slider(/nose folds/i), { target: { value: '1' } })
@@ -230,9 +244,12 @@ describe('Personal best', () => {
     const user = userEvent.setup()
     render(<App />)
     await throwFor(user, 500)
+    await goTo(user, 'Hangar')
     fireEvent.change(slider(/nose folds/i), { target: { value: '1' } })
+    await user.click(screen.getByRole('button', { name: 'Fly it' }))
     await throwFor(user, 250)
 
+    openAt('/hangar')
     reload()
     await user.click(screen.getByRole('button', { name: /load best design/i }))
 

@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: var(--space-3, 0.75rem);
   width: 100%;
-  max-width: var(--max-w-reading, 720px);
+  min-width: 0;
 }
 
 /* Portrait first: a tall stage on phones, wider once there is room. */
@@ -53,10 +53,17 @@
   transform-origin: left;
 }
 
-.best {
+.result {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2, 0.5rem);
+}
+
+/* The prompt is a quiet link, but still a 44 px touch target. */
+.result > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

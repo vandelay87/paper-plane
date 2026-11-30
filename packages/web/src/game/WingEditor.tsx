@@ -61,6 +61,8 @@ type Props = {
   design: Design
   /** Why the design cannot fly, in plain language; empty when it can. */
   problems: string[]
+  /** The id of the element listing the problems, for controls it explains. */
+  problemsId: string
   onChange: (design: Design) => void
 }
 
@@ -70,7 +72,7 @@ type Props = {
  * the left half mirrors it. Moves that would need more paper than the sheet
  * holds are refused, and any reason the design cannot fly is announced.
  */
-const WingEditor: FC<Props> = ({ design, problems, onChange }) => {
+const WingEditor: FC<Props> = ({ design, problems, problemsId, onChange }) => {
   const sheetRef = useRef<HTMLDivElement>(null)
   const draggingRef = useRef<number | null>(null)
   // The last change refused for want of paper, and the design it was
@@ -183,7 +185,7 @@ const WingEditor: FC<Props> = ({ design, problems, onChange }) => {
           changeWithinPaper(next, 'Not enough paper for that many nose folds.')
         }
       />
-      <div role="alert" className={styles.problems}>
+      <div id={problemsId} role="alert" className={styles.problems}>
         {outOfPaper && <Typography variant="body">{outOfPaper}</Typography>}
         {problems.map((problem) => (
           <Typography key={problem} variant="body">

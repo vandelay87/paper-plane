@@ -24,6 +24,7 @@ HTMLElement.prototype.releasePointerCapture = () => {}
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  window.history.replaceState(null, '', '/')
   document.documentElement.removeAttribute('data-theme')
 })
 
@@ -49,4 +50,9 @@ export const expectNoA11yViolations = async (
   container: Element
 ): Promise<void> => {
   expect(await axe(container)).toHaveNoViolations()
+}
+
+/** Opens the game at a path, as following a link from elsewhere would. */
+export const openAt = (path: string): void => {
+  window.history.replaceState(null, '', path)
 }
