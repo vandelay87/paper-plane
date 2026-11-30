@@ -1,15 +1,24 @@
 import { Button, Typography } from '@akli-dev/ui'
-import { useEffect, useRef, useState, type FC, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FC,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react'
 import {
   CALM_CONDITIONS,
   simulateFlight,
   validateDesign,
+  type Throw,
 } from '@akli-dev/paper-plane'
 import { DEFAULT_DESIGN } from './default-design'
 import { describeProblems } from './design-problems'
+import { flickPreview, flickToThrow, type PointerSample } from './flick-throw'
 import { FlightRenderer } from './FlightRenderer'
 import styles from './Game.module.css'
-import { aimBy, DEFAULT_ANGLE, powerAfter, toThrow } from './keyboard-throw'
+import { aimBy, DEFAULT_ANGLE, powerAfter } from './keyboard-throw'
 import {
   ensurePlayerId,
   loadDesign,
@@ -18,17 +27,34 @@ import {
   savePersonalBest,
   type PersonalBest,
 } from './local-store'
+import { toThrow } from './throw-steps'
 import WingEditor from './WingEditor'
 
 const RAISE_KEYS = new Set(['ArrowUp', 'ArrowRight'])
 const LOWER_KEYS = new Set(['ArrowDown', 'ArrowLeft'])
 const isSpace = (event: KeyboardEvent): boolean => event.code === 'Space'
 
+type Gesture = { pointerId: number; samples: PointerSample[] }
+
+/**
+ * A pointer event's position on the throw area, at the time it happened.
+ * Takes the native event: React's own timeStamp is not the event's.
+ */
+const toSample = (
+  event: globalThis.PointerEvent,
+  area: DOMRect
+): PointerSample => ({
+  x: event.clientX - area.left,
+  y: event.clientY - area.top,
+  t: event.timeStamp,
+})
+
 const Game: FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const meterRef = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<FlightRenderer | null>(null)
   const chargeStartRef = useRef<number | null>(null)
+  const gestureRef = useRef<Gesture | null>(null)
   const [design, setDesign] = useState(() => loadDesign() ?? DEFAULT_DESIGN)
   const [angle, setAngle] = useState(DEFAULT_ANGLE)
   const [charging, setCharging] = useState(false)
@@ -98,11 +124,7 @@ const Game: FC = () => {
     }
   }
 
-  const release = () => {
-    const start = chargeStartRef.current
-    if (start === null) return
-    cancelCharging()
-    const thrown = toThrow(angle, powerAfter(performance.now() - start))
+  const throwPlane = (thrown: Throw) => {
     const flight = simulateFlight(design, thrown, CALM_CONDITIONS)
     // Throwing again cuts the flight in the air short, but its distance was
     // settled when it left the hand, so it still counts towards the best.
@@ -116,7 +138,77 @@ const Game: FC = () => {
     })
   }
 
+  const release = () => {
+    const start = chargeStartRef.current
+    if (start === null) return
+    cancelCharging()
+    throwPlane(toThrow(angle, powerAfter(performance.now() - start)))
+  }
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (!canThrow || !event.isPrimary || event.button !== 0) return
+    if (gestureRef.current || chargeStartRef.current !== null) return
+    const stage = event.currentTarget
+    // Keep receiving the gesture even if the pointer leaves the throw area.
+    stage.setPointerCapture(event.pointerId)
+    const area = stage.getBoundingClientRect()
+    gestureRef.current = {
+      pointerId: event.pointerId,
+      samples: [toSample(event.nativeEvent, area)],
+    }
+    rendererRef.current?.windUp(0, null)
+  }
+
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const gesture = gestureRef.current
+    if (!gesture || event.pointerId !== gesture.pointerId) return
+    const area = event.currentTarget.getBoundingClientRect()
+    // Coalesced events are every position the pointer reported since the
+    // last frame, so the flick is measured from all of them.
+    const coalesced = event.nativeEvent.getCoalescedEvents?.() ?? []
+    for (const reported of coalesced.length > 0
+      ? coalesced
+      : [event.nativeEvent]) {
+      gesture.samples.push(toSample(reported, area))
+    }
+    const { pull, angle: heading } = flickPreview(gesture.samples)
+    rendererRef.current?.windUp(pull, heading)
+  }
+
+  const endGesture = () => {
+    gestureRef.current = null
+    rendererRef.current?.aim(angle)
+  }
+
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    const gesture = gestureRef.current
+    if (!gesture || event.pointerId !== gesture.pointerId) return
+    const last = gesture.samples[gesture.samples.length - 1]
+    const area = event.currentTarget.getBoundingClientRect()
+    const releasedAt = toSample(event.nativeEvent, area)
+    if (releasedAt.t > last.t) gesture.samples.push(releasedAt)
+    const thrown = flickToThrow(gesture.samples)
+    endGesture()
+    // The design may have been edited, by keyboard, during the gesture.
+    if (thrown && canThrow) throwPlane(thrown)
+  }
+
+  const onPointerCancel = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerId === gestureRef.current?.pointerId) endGesture()
+  }
+
   const onKeyDown = (event: KeyboardEvent) => {
+    // One throw at a time: keys wait while a pointer gesture is under way.
+    if (gestureRef.current) {
+      if (
+        RAISE_KEYS.has(event.key) ||
+        LOWER_KEYS.has(event.key) ||
+        isSpace(event)
+      ) {
+        event.preventDefault()
+      }
+      return
+    }
     if (RAISE_KEYS.has(event.key)) {
       event.preventDefault()
       setAngle((current) => aimBy(current, 1))
@@ -158,6 +250,10 @@ const Game: FC = () => {
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
         onBlur={cancelCharging}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
       >
         <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
       </div>
@@ -166,7 +262,7 @@ const Game: FC = () => {
       </div>
       <Typography variant="body" id="game-instructions">
         {canThrow
-          ? 'Select the throw area, aim with the arrow keys, then hold Space to wind up and release to throw.'
+          ? 'Press on the throw area, pull back, then flick forward and let go. Or select it, aim with the arrow keys, then hold Space to wind up and release to throw.'
           : 'Fix your design to throw it.'}
       </Typography>
       <Typography variant="heading2" as="p" role="status">

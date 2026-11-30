@@ -38,4 +38,14 @@ describe('FlightRenderer', () => {
 
     expect(onEnd).toHaveBeenCalledOnce()
   })
+
+  it('draws a throw winding up and returns to aiming', () => {
+    expect(() => {
+      renderer.windUp(0.5, null)
+      renderer.windUp(1, 25)
+      vi.advanceTimersByTime(100)
+      renderer.aim(10)
+      vi.advanceTimersByTime(100)
+    }).not.toThrow()
+  })
 })

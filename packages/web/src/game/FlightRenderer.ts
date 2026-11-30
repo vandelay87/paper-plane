@@ -22,6 +22,10 @@ const CLIFF_FOOT = 0.7
 const MARKER_SPACING = 5
 /** Length of the drawn plane in metres, exaggerated so it reads on screen. */
 const PLANE_LENGTH = 0.9
+/** How far back, in metres, the arm draws the plane at a full wind-up. */
+const MAX_PULL = 0.8
+/** The thrower's shoulder, in metres from the launch point. */
+const SHOULDER = { x: -1.1, y: 1.1 }
 /** Resolution cap: sharper than 2× costs battery without looking better. */
 const MAX_PIXEL_RATIO = 2
 /** The least world, in metres, that fits on screen in each direction. */
@@ -43,6 +47,14 @@ type Palette = {
   outline: string
   trail: string
   aim: string
+}
+
+/** A throw being wound up by a pointer gesture. */
+type Winding = {
+  /** How far the arm is drawn back, 0 to 1. */
+  pull: number
+  /** Where the flick is heading, or null before it heads anywhere. */
+  angle: number | null
 }
 
 type Playback = {
@@ -109,6 +121,7 @@ export class FlightRenderer {
   private pose: FlightSample = LAUNCH_POSE
   private trail: FlightSample[] = []
   private aimAngle: number | null = null
+  private winding: Winding | null = null
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
@@ -133,14 +146,22 @@ export class FlightRenderer {
    */
   aim(angle: number): void {
     this.aimAngle = angle
-    if (this.playback) return
-    this.pose = LAUNCH_POSE
-    this.trail = []
-    this.requestDraw()
+    this.showHeld(null)
+  }
+
+  /**
+   * Shows a throw being wound up: the arm drawn back by `pull` (0 to 1) and,
+   * once the flick is heading somewhere, the arrow pointing at `angle`
+   * degrees. Ignored while a flight is playing, as `aim` is: a gesture that
+   * turns out not to be a throw leaves the flight in the air alone.
+   */
+  windUp(pull: number, angle: number | null): void {
+    this.showHeld({ pull, angle })
   }
 
   /** Plays a flight from the throw, calling `onEnd` once it touches down. */
   play(flight: Flight, onEnd: () => void): void {
+    this.winding = null
     this.playback = { flight, startedAt: performance.now(), onEnd }
     this.pose = flight.path[0]
     this.trail = []
@@ -153,6 +174,15 @@ export class FlightRenderer {
     this.playback = null
     this.resizeObserver.disconnect()
     this.themeObserver.disconnect()
+  }
+
+  /** Puts the plane back in the hand on the hill-top, unless it is flying. */
+  private showHeld(winding: Winding | null): void {
+    this.winding = winding
+    if (this.playback) return
+    this.pose = LAUNCH_POSE
+    this.trail = []
+    this.requestDraw()
   }
 
   private resize(): void {
@@ -285,11 +315,17 @@ export class FlightRenderer {
       ctx.setLineDash([])
     }
 
-    // Aim direction while waiting to throw.
-    const [planeX, planeY] = toScreen(pose.x, pose.y)
+    // While waiting to throw, the plane is in the thrower's hand, drawn back
+    // as the throw winds up, with an arrow for the aim.
     const waiting = !this.playback && pose === LAUNCH_POSE
-    if (waiting && this.aimAngle !== null) {
-      const radians = toRadians(this.aimAngle)
+    const pull = this.winding?.pull ?? 0
+    const heldX = waiting ? pose.x - pull * MAX_PULL : pose.x
+    const [planeX, planeY] = toScreen(heldX, pose.y)
+    // While winding up, the arrow follows only the flick, never the keys.
+    const aimAngle = this.winding ? this.winding.angle : this.aimAngle
+    if (waiting) this.drawArm(ctx, toScreen, planeX, planeY, pull, scale)
+    if (waiting && aimAngle !== null) {
+      const radians = toRadians(aimAngle)
       const length = 1.6 * scale
       const tipX = planeX + Math.cos(radians) * length
       const tipY = planeY - Math.sin(radians) * length
@@ -316,9 +352,39 @@ export class FlightRenderer {
       ctx,
       planeX,
       planeY,
-      waiting ? toRadians(this.aimAngle ?? 0) : pose.pitch,
+      waiting ? toRadians(aimAngle ?? 0) : pose.pitch,
       scale
     )
+  }
+
+  /** The thrower's arm, from a shoulder behind the hill-top to the plane. */
+  private drawArm(
+    ctx: CanvasRenderingContext2D,
+    toScreen: (x: number, y: number) => [number, number],
+    handX: number,
+    handY: number,
+    pull: number,
+    scale: number
+  ): void {
+    const [shoulderX, shoulderY] = toScreen(
+      SHOULDER.x,
+      LAUNCH_HEIGHT + SHOULDER.y
+    )
+    // The elbow drops below the line from shoulder to hand, bending more as
+    // the arm draws back.
+    const elbowX = (shoulderX + handX) / 2
+    const elbowY = (shoulderY + handY) / 2 + (0.25 + pull * 0.35) * scale
+    ctx.save()
+    ctx.strokeStyle = this.palette.outline
+    ctx.lineWidth = Math.max(3, 0.12 * scale)
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.beginPath()
+    ctx.moveTo(shoulderX, shoulderY)
+    ctx.lineTo(elbowX, elbowY)
+    ctx.lineTo(handX, handY)
+    ctx.stroke()
+    ctx.restore()
   }
 
   /** A folded dart seen side-on: the wing above, the keel below. */

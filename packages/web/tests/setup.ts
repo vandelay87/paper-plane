@@ -17,6 +17,10 @@ window.ResizeObserver = class {
 // "not implemented" error. The renderer copes with having no context.
 HTMLCanvasElement.prototype.getContext = () => null
 
+// jsdom has no pointer capture; the throw area captures its gesture.
+HTMLElement.prototype.setPointerCapture = () => {}
+HTMLElement.prototype.releasePointerCapture = () => {}
+
 afterEach(() => {
   cleanup()
   localStorage.clear()
