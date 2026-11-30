@@ -16,6 +16,7 @@ import {
   loadPersonalBest,
   saveDesign,
   savePersonalBest,
+  type PersonalBest,
 } from './local-store'
 import WingEditor from './WingEditor'
 
@@ -34,6 +35,7 @@ const Game: FC = () => {
   const [lastDistance, setLastDistance] = useState<number | null>(null)
   const [best, setBest] = useState(loadPersonalBest)
   const bestRef = useRef(best)
+  const inFlightRef = useRef<PersonalBest | null>(null)
   const validation = validateDesign(design)
   const canThrow = validation.valid
 
@@ -87,22 +89,30 @@ const Game: FC = () => {
     setCharging(false)
   }
 
+  const recordIfBest = (attempt: PersonalBest) => {
+    const current = bestRef.current
+    if (current === null || attempt.distance > current.distance) {
+      savePersonalBest(attempt)
+      bestRef.current = attempt
+      setBest(attempt)
+    }
+  }
+
   const release = () => {
     const start = chargeStartRef.current
     if (start === null) return
     cancelCharging()
     const thrown = toThrow(angle, powerAfter(performance.now() - start))
     const flight = simulateFlight(design, thrown, CALM_CONDITIONS)
+    // Throwing again cuts the flight in the air short, but its distance was
+    // settled when it left the hand, so it still counts towards the best.
+    if (inFlightRef.current) recordIfBest(inFlightRef.current)
+    const attempt = { distance: flight.distance, design, throw: thrown }
+    inFlightRef.current = attempt
     rendererRef.current?.play(flight, () => {
+      inFlightRef.current = null
       setLastDistance(flight.distance)
-      // Compare with the best as it stands at touchdown, not at release.
-      const current = bestRef.current
-      if (current === null || flight.distance > current.distance) {
-        const newBest = { distance: flight.distance, design, throw: thrown }
-        savePersonalBest(newBest)
-        bestRef.current = newBest
-        setBest(newBest)
-      }
+      recordIfBest(attempt)
     })
   }
 

@@ -175,6 +175,23 @@ describe('Personal best', () => {
     expect(personalBest()).toHaveTextContent('Personal best: 33.5 m')
   })
 
+  it('counts a flight cut short by throwing again', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const game = screen.getByRole('application', { name: /throw/i })
+    game.focus()
+
+    // A 33.5 m throw, then a 24.7 m one released a second into its flight.
+    await user.keyboard('[Space>]')
+    act(() => vi.advanceTimersByTime(500))
+    await user.keyboard('[/Space]')
+    act(() => vi.advanceTimersByTime(1000))
+    await throwFor(user, 250)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 24.7 m')
+    expect(personalBest()).toHaveTextContent('Personal best: 33.5 m')
+  })
+
   it('is kept across reloads', async () => {
     const user = userEvent.setup()
     render(<App />)
