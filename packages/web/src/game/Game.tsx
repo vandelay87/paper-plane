@@ -1,4 +1,4 @@
-import { Typography } from '@akli-dev/ui'
+import { Button, Typography } from '@akli-dev/ui'
 import { useEffect, useRef, useState, type FC, type KeyboardEvent } from 'react'
 import {
   CALM_CONDITIONS,
@@ -10,6 +10,13 @@ import { describeProblems } from './design-problems'
 import { FlightRenderer } from './FlightRenderer'
 import styles from './Game.module.css'
 import { aimBy, DEFAULT_ANGLE, powerAfter, toThrow } from './keyboard-throw'
+import {
+  ensurePlayerId,
+  loadDesign,
+  loadPersonalBest,
+  saveDesign,
+  savePersonalBest,
+} from './local-store'
 import WingEditor from './WingEditor'
 
 const RAISE_KEYS = new Set(['ArrowUp', 'ArrowRight'])
@@ -21,12 +28,18 @@ const Game: FC = () => {
   const meterRef = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<FlightRenderer | null>(null)
   const chargeStartRef = useRef<number | null>(null)
-  const [design, setDesign] = useState(DEFAULT_DESIGN)
+  const [design, setDesign] = useState(() => loadDesign() ?? DEFAULT_DESIGN)
   const [angle, setAngle] = useState(DEFAULT_ANGLE)
   const [charging, setCharging] = useState(false)
   const [lastDistance, setLastDistance] = useState<number | null>(null)
+  const [best, setBest] = useState(loadPersonalBest)
+  const bestRef = useRef(best)
   const validation = validateDesign(design)
   const canThrow = validation.valid
+
+  useEffect(() => {
+    ensurePlayerId()
+  }, [])
 
   useEffect(() => {
     const renderer = new FlightRenderer(canvasRef.current!)
@@ -40,6 +53,10 @@ const Game: FC = () => {
   useEffect(() => {
     rendererRef.current?.aim(angle)
   }, [angle])
+
+  useEffect(() => {
+    saveDesign(design)
+  }, [design])
 
   // Animate the power meter while Space is held. It is drawn as a bar only:
   // the exact power is never shown.
@@ -76,7 +93,17 @@ const Game: FC = () => {
     cancelCharging()
     const thrown = toThrow(angle, powerAfter(performance.now() - start))
     const flight = simulateFlight(design, thrown, CALM_CONDITIONS)
-    rendererRef.current?.play(flight, () => setLastDistance(flight.distance))
+    rendererRef.current?.play(flight, () => {
+      setLastDistance(flight.distance)
+      // Compare with the best as it stands at touchdown, not at release.
+      const current = bestRef.current
+      if (current === null || flight.distance > current.distance) {
+        const newBest = { distance: flight.distance, design, throw: thrown }
+        savePersonalBest(newBest)
+        bestRef.current = newBest
+        setBest(newBest)
+      }
+    })
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -137,6 +164,21 @@ const Game: FC = () => {
           ? 'Throw to see how far your plane flies.'
           : `Last throw: ${lastDistance.toFixed(1)} m`}
       </Typography>
+      <div className={styles.best}>
+        <Typography variant="body">
+          {best === null
+            ? 'No personal best yet'
+            : `Personal best: ${best.distance.toFixed(1)} m`}
+        </Typography>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={best === null}
+          onClick={() => best && setDesign(best.design)}
+        >
+          Load best design
+        </Button>
+      </div>
     </div>
   )
 }
