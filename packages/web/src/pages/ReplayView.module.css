@@ -1,0 +1,24 @@
+.replay {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 0.75rem);
+  width: 100%;
+  min-width: 0;
+}
+
+/* Focus lands here only to announce the replay; it is not a control. */
+.heading:focus {
+  outline: none;
+}
+
+.status {
+  margin: 0;
+  color: var(--color-text-muted, inherit);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2, 0.5rem);
+}

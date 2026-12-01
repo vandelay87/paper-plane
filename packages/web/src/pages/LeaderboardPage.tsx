@@ -1,5 +1,5 @@
 import { Button, Typography } from '@akli-dev/ui'
-import type { FC } from 'react'
+import { useEffect, useRef, useState, type FC } from 'react'
 import type { Entry } from '../game/leaderboard-api'
 import {
   useLeaderboardEntries,
@@ -8,6 +8,7 @@ import {
 import styles from './LeaderboardPage.module.css'
 import Page from './Page'
 import PlaneSilhouette from './PlaneSilhouette'
+import ReplayView from './ReplayView'
 
 type Props = { playerId: string }
 
@@ -20,11 +21,23 @@ const Columns: FC = () => (
       <th scope="col" className={styles.distance}>
         Distance
       </th>
+      <th scope="col">
+        <span className={styles.hidden}>Replay</span>
+      </th>
     </tr>
   </thead>
 )
 
-const ShownEntry: FC<{ entry: Entry; own: boolean }> = ({ entry, own }) => (
+type ShownEntryProps = {
+  entry: Entry
+  own: boolean
+  onWatch: (entry: Entry) => void
+}
+
+/** The id of the control that opens an entry's replay. */
+const watchId = (entryId: string): string => `watch-${entryId}`
+
+const ShownEntry: FC<ShownEntryProps> = ({ entry, own, onWatch }) => (
   <tr
     className={own ? styles.own : undefined}
     aria-current={own ? 'true' : undefined}
@@ -42,6 +55,17 @@ const ShownEntry: FC<{ entry: Entry; own: boolean }> = ({ entry, own }) => (
       {own && <span className={styles.you}> (you)</span>}
     </td>
     <td className={styles.distance}>{`${entry.distance.toFixed(1)} m`}</td>
+    <td className={styles.watch}>
+      <button
+        type="button"
+        id={watchId(entry.entryId)}
+        className={styles.watchButton}
+        aria-label={`Watch ${entry.displayName}’s replay`}
+        onClick={() => onWatch(entry)}
+      >
+        Replay
+      </button>
+    </td>
   </tr>
 )
 
@@ -70,6 +94,31 @@ const LeaderboardPage: FC<Props> = ({ playerId }) => {
     retry,
     showMore,
   } = useLeaderboardEntries(playerId)
+  // The entry whose replay is showing in place of the board.
+  const [watching, setWatching] = useState<Entry | null>(null)
+  // The entry whose replay was just put away, to return focus to its row.
+  const returnTo = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (watching !== null || returnTo.current === null) return
+    document.getElementById(watchId(returnTo.current))?.focus()
+    returnTo.current = null
+  }, [watching])
+
+  if (watching !== null) {
+    return (
+      <Page heading="Leaderboard">
+        <ReplayView
+          entry={watching}
+          onClose={() => {
+            returnTo.current = watching.entryId
+            setWatching(null)
+          }}
+        />
+      </Page>
+    )
+  }
+
   return (
     <Page heading="Leaderboard">
       {entries !== null && entries.length > 0 && (
@@ -81,6 +130,7 @@ const LeaderboardPage: FC<Props> = ({ playerId }) => {
                 key={entry.entryId}
                 entry={entry}
                 own={entry.entryId === playerEntryId}
+                onWatch={setWatching}
               />
             ))}
           </tbody>
@@ -93,7 +143,7 @@ const LeaderboardPage: FC<Props> = ({ playerId }) => {
         >
           <Columns />
           <tbody>
-            <ShownEntry entry={pinned} own />
+            <ShownEntry entry={pinned} own onWatch={setWatching} />
           </tbody>
         </table>
       )}

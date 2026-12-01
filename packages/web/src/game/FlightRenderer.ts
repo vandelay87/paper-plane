@@ -3,6 +3,7 @@ import {
   SHOULDER_HEIGHT,
   type Flight,
   type FlightSample,
+  type Silhouette,
 } from '@akli-dev/paper-plane'
 
 // Draws the hill-top, the ground and a plane flying a given flight. It holds
@@ -139,6 +140,8 @@ export class FlightRenderer {
   private trail: FlightSample[] = []
   private aimAngle: number | null = null
   private winding: Winding | null = null
+  /** The outline to draw the plane as, or null for the folded dart. */
+  private silhouette: Silhouette | null = null
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
@@ -183,8 +186,13 @@ export class FlightRenderer {
     this.showHeld({ pull, angle }, releaseHeight)
   }
 
-  /** Plays a flight from the throw, calling `onEnd` once it touches down. */
-  play(flight: Flight, onEnd: () => void): void {
+  /**
+   * Plays a flight from the throw, calling `onEnd` once it touches down.
+   * Given a silhouette, the plane is drawn as that outline seen from above,
+   * as a replay shows it; otherwise as a folded dart seen side-on.
+   */
+  play(flight: Flight, onEnd: () => void, silhouette?: Silhouette): void {
+    this.silhouette = silhouette ?? null
     this.winding = null
     this.held = false
     this.playback = { flight, startedAt: performance.now(), onEnd }
@@ -484,6 +492,12 @@ export class FlightRenderer {
     ctx.lineWidth = 1.5
     ctx.strokeStyle = colours.outline
 
+    if (this.silhouette) {
+      this.drawSilhouette(ctx, this.silhouette, half)
+      ctx.restore()
+      return
+    }
+
     ctx.fillStyle = colours.crease
     ctx.beginPath()
     ctx.moveTo(half, 0)
@@ -502,5 +516,38 @@ export class FlightRenderer {
     ctx.fill()
     ctx.stroke()
     ctx.restore()
+  }
+
+  /**
+   * A plane's silhouette seen from above, both halves, nose forward and
+   * `half` px from the middle to each end. Drawn in the plane's own frame,
+   * already turned to its pitch, so the outline rides the flight like the
+   * dart does.
+   */
+  private drawSilhouette(
+    ctx: CanvasRenderingContext2D,
+    silhouette: Silhouette,
+    half: number
+  ): void {
+    const { wing } = silhouette
+    const ys = wing.map(({ y }) => y)
+    const front = Math.min(...ys)
+    const length = Math.max(...ys) - front
+    if (wing.length < 3 || length <= 0) return
+    // Millimetres on the sheet to pixels, keeping the outline's proportions.
+    const px = (2 * half) / length
+    ctx.fillStyle = this.palette.paper
+    for (const side of [1, -1]) {
+      ctx.beginPath()
+      wing.forEach(({ x, y }, i) => {
+        const along = half - (y - front) * px
+        const across = side * x * px
+        if (i === 0) ctx.moveTo(along, across)
+        else ctx.lineTo(along, across)
+      })
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+    }
   }
 }

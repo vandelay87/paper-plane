@@ -46,3 +46,34 @@
   border: var(--border-width, 1px) solid var(--color-border-strong);
   border-radius: var(--radius-lg, 12px);
 }
+
+.watch {
+  text-align: end;
+}
+
+/* A quiet text button, still a 44 px touch target. */
+.watchButton {
+  min-height: 44px;
+  padding: 0 var(--space-2, 0.5rem);
+  border: none;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.watchButton:focus-visible {
+  outline: var(--focus-ring-outline);
+  outline-offset: var(--focus-ring-outline-offset, 3px);
+}
+
+/* Named for screen readers only. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
