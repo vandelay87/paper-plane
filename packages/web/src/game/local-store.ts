@@ -114,15 +114,69 @@ const isPersonalBest = (value: unknown): value is PersonalBest =>
   isFlyableDesign(value.design) &&
   isThrow(value.throw)
 
+const SUBMISSION_STATES = ['unsubmitted', 'submitted', 'refused'] as const
+
+/**
+ * How far a personal best has got towards the leaderboard. It is unsubmitted
+ * until a submission puts it there, or the leaderboard refuses it for good.
+ */
+export type SubmissionState = (typeof SUBMISSION_STATES)[number]
+
+const isSubmissionState = (value: unknown): value is SubmissionState =>
+  SUBMISSION_STATES.some((state) => state === value)
+
+/** The personal best alone, without what is stored alongside it. */
+const withoutSubmission = ({
+  distance,
+  design,
+  throw: thrown,
+}: PersonalBest): PersonalBest => ({ distance, design, throw: thrown })
+
 /** The stored personal best, or null if the player has none. */
 export const loadPersonalBest = (): PersonalBest | null => {
   const stored = readJson(BEST_KEY)
-  return isPersonalBest(stored) ? stored : null
+  return isPersonalBest(stored) ? withoutSubmission(stored) : null
 }
 
-/** Remembers a new personal best, apart from the design being edited. */
+/**
+ * The stored personal best if it has yet to reach the leaderboard. One saved
+ * before the leaderboard existed has no submission state, so counts as
+ * unsubmitted.
+ */
+export const loadUnsubmittedBest = (): PersonalBest | null => {
+  const stored = readJson(BEST_KEY)
+  if (!isPersonalBest(stored)) return null
+  const { submission } = stored as PersonalBest & { submission?: unknown }
+  return isSubmissionState(submission) && submission !== 'unsubmitted'
+    ? null
+    : withoutSubmission(stored)
+}
+
+/**
+ * Remembers a new personal best, apart from the design being edited. It is
+ * unsubmitted until marked otherwise.
+ */
 export const savePersonalBest = (best: PersonalBest): void =>
-  writeJson(BEST_KEY, best)
+  writeJson(BEST_KEY, {
+    ...withoutSubmission(best),
+    submission: 'unsubmitted' satisfies SubmissionState,
+  })
+
+const samePersonalBest = (a: PersonalBest, b: PersonalBest): boolean =>
+  JSON.stringify(withoutSubmission(a)) === JSON.stringify(withoutSubmission(b))
+
+/**
+ * Records how a submission of this personal best went. A newer personal best
+ * may have replaced it meanwhile; that one keeps its own state.
+ */
+export const recordSubmission = (
+  best: PersonalBest,
+  submission: SubmissionState
+): void => {
+  const stored = loadPersonalBest()
+  if (stored !== null && samePersonalBest(stored, best))
+    writeJson(BEST_KEY, { ...stored, submission })
+}
 
 const NAME_KEY = 'paper-plane:display-name'
 

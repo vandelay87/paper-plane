@@ -4,10 +4,14 @@ import {
   renamePlayer,
   submitAttempt,
   type LeaderboardFailure,
+  type LeaderboardResult,
   type Standing,
+  type SubmissionResult,
 } from './leaderboard-api'
 import {
   loadDisplayName,
+  loadUnsubmittedBest,
+  recordSubmission,
   saveDisplayName,
   type PersonalBest,
 } from './local-store'
@@ -51,13 +55,23 @@ const renameErrorFor = (failure: LeaderboardFailure): string => {
  * the display name it goes up under, and where it ranks.
  */
 export const useLeaderboard = (playerId: string) => {
-  const [displayName, setDisplayName] = useState(loadDisplayName)
+  // An unsubmitted personal best left by an earlier visit is submitted on
+  // load, asking for a name first if the player has none.
+  const [stored] = useState(() => ({
+    displayName: loadDisplayName(),
+    unsubmittedBest: loadUnsubmittedBest(),
+  }))
+  const [displayName, setDisplayName] = useState(stored.displayName)
   const [standing, setStanding] = useState<Standing | null>(null)
-  const [namePrompt, setNamePrompt] = useState<NamePrompt>(null)
+  const [namePrompt, setNamePrompt] = useState<NamePrompt>(
+    stored.unsubmittedBest !== null && stored.displayName === null
+      ? 'first'
+      : null
+  )
   const [nameError, setNameError] = useState<string | null>(null)
   const [notice, setNotice] = useState<LeaderboardNotice | null>(null)
   // The personal best still to reach the leaderboard, if any.
-  const pendingRef = useRef<PersonalBest | null>(null)
+  const pendingRef = useRef<PersonalBest | null>(stored.unsubmittedBest)
   // Answers can arrive out of order; only the latest request's counts.
   const latestRef = useRef(0)
   // Bumped by each rename and by closing the form, so a late answer to a
@@ -69,15 +83,18 @@ export const useLeaderboard = (playerId: string) => {
     setDisplayName(name)
   }, [])
 
-  const send = useCallback(
-    async (best: PersonalBest, name: string) => {
-      const request = ++latestRef.current
-      const result = await submitAttempt({
-        playerId,
-        displayName: name,
-        design: best.design,
-        throw: best.throw,
-      })
+  /** Takes the leaderboard's answer to a submission of this best. */
+  const takeAnswer = useCallback(
+    async (
+      best: PersonalBest,
+      request: number,
+      result: LeaderboardResult<SubmissionResult>
+    ) => {
+      // However it went, a submission the leaderboard took or refused for
+      // good is settled, even if a later request has overtaken it.
+      if (result.ok) recordSubmission(best, 'submitted')
+      else if (result.failure.kind === 'rejected')
+        recordSubmission(best, 'refused')
       if (request !== latestRef.current) return
       if (result.ok) {
         if (pendingRef.current === best) pendingRef.current = null
@@ -104,14 +121,54 @@ export const useLeaderboard = (playerId: string) => {
     [keepName, playerId]
   )
 
+  // State changes only once the answer arrives, never as the request goes,
+  // so this is safe to start from an effect.
+  const send = useCallback(
+    (best: PersonalBest, name: string): Promise<boolean> => {
+      const request = ++latestRef.current
+      return submitAttempt({
+        playerId,
+        displayName: name,
+        design: best.design,
+        throw: best.throw,
+      }).then(async (result) => {
+        await takeAnswer(best, request, result)
+        return result.ok
+      })
+    },
+    [playerId, takeAnswer]
+  )
+
   // A returning player's rank, if they have ever reached the leaderboard.
-  useEffect(() => {
-    if (loadDisplayName() === null) return
+  const loadStanding = useCallback(() => {
     const request = ++latestRef.current
     void fetchStanding(playerId).then((result) => {
       if (request === latestRef.current && result.ok) setStanding(result.value)
     })
   }, [playerId])
+
+  // On load, submit the personal best still waiting, which brings back its
+  // rank; if it cannot go up, show the rank the leaderboard already holds.
+  // Run once even when effects run twice (StrictMode), so nothing is sent
+  // twice.
+  const loadedRef = useRef(false)
+  useEffect(() => {
+    if (loadedRef.current) return
+    loadedRef.current = true
+    const { displayName: name, unsubmittedBest } = stored
+    if (name === null) return
+    if (unsubmittedBest === null) {
+      loadStanding()
+      return
+    }
+    const sent = send(unsubmittedBest, name)
+    // send has just taken the latest request number.
+    const request = latestRef.current
+    void sent.then((reached) => {
+      // Unless a newer request has taken over meanwhile.
+      if (!reached && request === latestRef.current) loadStanding()
+    })
+  }, [loadStanding, send, stored])
 
   /** Puts a new personal best on the leaderboard, asking for a name first. */
   const submitBest = useCallback(
