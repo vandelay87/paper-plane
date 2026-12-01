@@ -1,8 +1,10 @@
 import { Header } from '@akli-dev/ui'
-import type { FC } from 'react'
+import { useCallback, type FC } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { SIMULATION_VERSION } from '@akli-dev/paper-plane'
 import styles from './App.module.css'
+import type { PersonalBest } from './game/local-store'
+import { useLeaderboard } from './game/use-leaderboard'
 import { usePlayer } from './game/use-player'
 import FlyPage from './pages/FlyPage'
 import HangarPage from './pages/HangarPage'
@@ -16,14 +18,27 @@ const LINKS = [
 ]
 
 const Pages: FC = () => {
-  const { design, setDesign, best, recordAttempt } = usePlayer()
+  const { playerId, design, setDesign, best, recordAttempt } = usePlayer()
+  const leaderboard = useLeaderboard(playerId)
+  const { submitBest } = leaderboard
+  const onAttempt = useCallback(
+    (attempt: PersonalBest) => {
+      if (recordAttempt(attempt)) submitBest(attempt)
+    },
+    [recordAttempt, submitBest]
+  )
   useFocusHeadingOnNavigation()
   return (
     <Routes>
       <Route
         path="/"
         element={
-          <FlyPage design={design} best={best} onAttempt={recordAttempt} />
+          <FlyPage
+            design={design}
+            best={best}
+            onAttempt={onAttempt}
+            leaderboard={leaderboard}
+          />
         }
       />
       <Route

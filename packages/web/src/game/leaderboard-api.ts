@@ -1,0 +1,149 @@
+import {
+  SIMULATION_VERSION,
+  type Design,
+  type Throw,
+} from '@akli-dev/paper-plane'
+
+// The leaderboard API at api.akli.dev/paper-plane. The server flies every
+// submission itself, so the client never sends a distance. Every call
+// resolves, never rejects: a failure is a value the game shows and plays on.
+
+const API_URL: string =
+  (import.meta.env.VITE_API_URL as string | undefined) ?? 'https://api.akli.dev'
+
+/** Why a leaderboard call did not succeed. */
+export type LeaderboardFailure =
+  /** The server runs a different simulation version: the page is stale. */
+  | { kind: 'version-mismatch' }
+  /** The display name broke a rule; the message says which. */
+  | { kind: 'invalid-name'; message: string }
+  /** The player has no entry on the leaderboard yet. */
+  | { kind: 'no-entry' }
+  /** Too many requests: try again in a while. */
+  | { kind: 'rate-limited' }
+  /** Offline, a server error, or an answer the game did not expect. */
+  | { kind: 'unavailable' }
+
+export type LeaderboardResult<T> =
+  { ok: true; value: T } | { ok: false; failure: LeaderboardFailure }
+
+/** A player's place on the leaderboard. */
+export type Standing = { rank: number; distance: number }
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
+
+const failureFrom = (status: number, body: unknown): LeaderboardFailure => {
+  const error = isRecord(body) ? body.error : undefined
+  if (error === 'version-mismatch') return { kind: 'version-mismatch' }
+  if (error === 'invalid-name' && isRecord(body)) {
+    return {
+      kind: 'invalid-name',
+      message:
+        typeof body.message === 'string'
+          ? body.message
+          : 'That name cannot be used.',
+    }
+  }
+  if (status === 404 && error === 'no-entry') return { kind: 'no-entry' }
+  if (status === 429) return { kind: 'rate-limited' }
+  return { kind: 'unavailable' }
+}
+
+const request = async (
+  method: 'GET' | 'POST' | 'PUT',
+  path: string,
+  body?: unknown
+): Promise<LeaderboardResult<Record<string, unknown>>> => {
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}/paper-plane${path}`, {
+      method,
+      headers:
+        body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    return { ok: false, failure: { kind: 'unavailable' } }
+  }
+  let parsed: unknown
+  try {
+    parsed = await response.json()
+  } catch {
+    parsed = undefined
+  }
+  if (!response.ok) {
+    return { ok: false, failure: failureFrom(response.status, parsed) }
+  }
+  return isRecord(parsed)
+    ? { ok: true, value: parsed }
+    : { ok: false, failure: { kind: 'unavailable' } }
+}
+
+const isCount = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 1
+
+const isDistance = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value)
+
+type Submission = {
+  playerId: string
+  displayName: string
+  design: Design
+  throw: Throw
+}
+
+/** What the server made of a submission. */
+export type SubmissionResult = {
+  /** The submitted attempt's distance, as the server flew it. */
+  distance: number
+  /** Whether it beat the personal best the leaderboard already held. */
+  newBest: boolean
+  /** The player's rank after the submission. */
+  rank: number
+}
+
+/** Submits an attempt that beat the player's personal best. */
+export const submitAttempt = async (
+  submission: Submission
+): Promise<LeaderboardResult<SubmissionResult>> => {
+  const result = await request('POST', '/submissions', {
+    ...submission,
+    simulationVersion: SIMULATION_VERSION,
+  })
+  if (!result.ok) return result
+  const { distance, newBest, rank } = result.value
+  if (!isDistance(distance) || typeof newBest !== 'boolean' || !isCount(rank)) {
+    return { ok: false, failure: { kind: 'unavailable' } }
+  }
+  return { ok: true, value: { distance, newBest, rank } }
+}
+
+/** Changes the name shown beside the player's personal best. */
+export const renamePlayer = async (
+  playerId: string,
+  displayName: string
+): Promise<LeaderboardResult<null>> => {
+  const result = await request(
+    'PUT',
+    `/players/${encodeURIComponent(playerId)}/name`,
+    { displayName }
+  )
+  return result.ok ? { ok: true, value: null } : result
+}
+
+/** The player's personal best's distance and rank on the leaderboard. */
+export const fetchStanding = async (
+  playerId: string
+): Promise<LeaderboardResult<Standing>> => {
+  const result = await request(
+    'GET',
+    `/players/${encodeURIComponent(playerId)}`
+  )
+  if (!result.ok) return result
+  const { distance, rank } = result.value
+  if (!isDistance(distance) || !isCount(rank)) {
+    return { ok: false, failure: { kind: 'unavailable' } }
+  }
+  return { ok: true, value: { distance, rank } }
+}

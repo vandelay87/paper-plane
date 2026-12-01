@@ -64,7 +64,6 @@ export const loadDesign = (): Design | null => {
 }
 
 /** Remembers the design being edited, so a reload restores it. */
-/** Remembers the design being edited, so a reload restores it. */
 export const saveDesign = (design: Design): void =>
   writeJson(DESIGN_KEY, design)
 
@@ -116,3 +115,24 @@ export const loadPersonalBest = (): PersonalBest | null => {
 /** Remembers a new personal best, apart from the design being edited. */
 export const savePersonalBest = (best: PersonalBest): void =>
   writeJson(BEST_KEY, best)
+
+const NAME_KEY = 'paper-plane:display-name'
+
+/** The name the player chose for the leaderboard, or null before they have. */
+export const loadDisplayName = (): string | null => {
+  const stored = readText(NAME_KEY)
+  return stored !== null && stored.trim() !== '' ? stored : null
+}
+
+/** Remembers the player's display name, or forgets it given null. */
+export const saveDisplayName = (name: string | null): void => {
+  if (name !== null) {
+    writeText(NAME_KEY, name)
+    return
+  }
+  try {
+    localStorage.removeItem(NAME_KEY)
+  } catch {
+    // Nothing stored is the same as nothing to forget.
+  }
+}

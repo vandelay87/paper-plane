@@ -17,6 +17,7 @@ import {
  * changes, so a reload restores it.
  */
 export const usePlayer = () => {
+  const [playerId] = useState(ensurePlayerId)
   const [design, setDesign] = useState<Design>(
     () => loadDesign() ?? DEFAULT_DESIGN
   )
@@ -26,21 +27,21 @@ export const usePlayer = () => {
   const bestRef = useRef(best)
 
   useEffect(() => {
-    ensurePlayerId()
-  }, [])
-
-  useEffect(() => {
     saveDesign(design)
   }, [design])
 
-  /** Keeps an attempt as the personal best if it flew further. */
-  const recordAttempt = useCallback((attempt: PersonalBest) => {
+  /**
+   * Keeps an attempt as the personal best if it flew further, and says
+   * whether it did.
+   */
+  const recordAttempt = useCallback((attempt: PersonalBest): boolean => {
     const current = bestRef.current
-    if (current !== null && attempt.distance <= current.distance) return
+    if (current !== null && attempt.distance <= current.distance) return false
     savePersonalBest(attempt)
     bestRef.current = attempt
     setBest(attempt)
+    return true
   }, [])
 
-  return { design, setDesign, best, recordAttempt }
+  return { playerId, design, setDesign, best, recordAttempt }
 }
