@@ -3,6 +3,7 @@ import {
   type Design,
   type Throw,
 } from '@akli-dev/paper-plane'
+import { isRecord } from './local-store'
 
 // The leaderboard API at api.akli.dev/paper-plane. The server flies every
 // submission itself, so the client never sends a distance. Every call
@@ -17,21 +18,20 @@ export type LeaderboardFailure =
   | { kind: 'version-mismatch' }
   /** The display name broke a rule; the message says which. */
   | { kind: 'invalid-name'; message: string }
-  /** The player has no entry on the leaderboard yet. */
-  | { kind: 'no-entry' }
+  /** The player has no personal best on the leaderboard yet. */
+  | { kind: 'no-personal-best' }
   /** Too many requests: try again in a while. */
   | { kind: 'rate-limited' }
+  /** The server refused the request itself; sending it again won't help. */
+  | { kind: 'rejected' }
   /** Offline, a server error, or an answer the game did not expect. */
   | { kind: 'unavailable' }
 
 export type LeaderboardResult<T> =
   { ok: true; value: T } | { ok: false; failure: LeaderboardFailure }
 
-/** A player's place on the leaderboard. */
+/** Where a player's personal best sits: its rank and distance. */
 export type Standing = { rank: number; distance: number }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null
 
 const failureFrom = (status: number, body: unknown): LeaderboardFailure => {
   const error = isRecord(body) ? body.error : undefined
@@ -45,8 +45,10 @@ const failureFrom = (status: number, body: unknown): LeaderboardFailure => {
           : 'That name cannot be used.',
     }
   }
-  if (status === 404 && error === 'no-entry') return { kind: 'no-entry' }
+  if (status === 404 && error === 'no-entry')
+    return { kind: 'no-personal-best' }
   if (status === 429) return { kind: 'rate-limited' }
+  if (status >= 400 && status < 500) return { kind: 'rejected' }
   return { kind: 'unavailable' }
 }
 

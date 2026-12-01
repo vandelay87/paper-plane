@@ -43,7 +43,7 @@ const mockApi = (routes: Partial<Record<string, Reply[]>> = {}) => {
 
 const SUBMIT = 'POST /paper-plane/submissions'
 const RENAME = 'PUT /paper-plane/players/:id/name'
-const ENTRY = 'GET /paper-plane/players/:id'
+const STANDING = 'GET /paper-plane/players/:id'
 
 // Throws play back in real time; see Throw.test.tsx for this fake clock.
 // Half a second of wind-up at the default aim flies the default plane 33.5 m,
@@ -112,7 +112,7 @@ describe('Leaderboard submission', () => {
   it('submits later personal bests under the stored name, without asking', async () => {
     localStorage.setItem('paper-plane:display-name', 'Ace Pilot')
     const api = mockApi({
-      [ENTRY]: [
+      [STANDING]: [
         {
           status: 200,
           body: { rank: 9, distance: 20.1, displayName: 'Ace Pilot' },
@@ -185,7 +185,7 @@ describe('Leaderboard submission', () => {
     const returningPlayer = (renameReplies: Reply[]) => {
       localStorage.setItem('paper-plane:display-name', 'Ace Pilot')
       return mockApi({
-        [ENTRY]: [
+        [STANDING]: [
           {
             status: 200,
             body: { rank: 5, distance: 30, displayName: 'Ace Pilot' },
@@ -350,7 +350,7 @@ describe('Leaderboard submission', () => {
   it('has no accessibility violations with a rank and a notice', async () => {
     localStorage.setItem('paper-plane:display-name', 'Ace Pilot')
     mockApi({
-      [ENTRY]: [
+      [STANDING]: [
         {
           status: 200,
           body: { rank: 5, distance: 30, displayName: 'Ace Pilot' },
@@ -365,5 +365,59 @@ describe('Leaderboard submission', () => {
     await screen.findByText(/can’t be reached/)
 
     await expectNoA11yViolations(container)
+  })
+
+  it('asks again rather than submitting a blank name', async () => {
+    const api = mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+    await throwFor(user, 500)
+
+    await chooseName(user, '   ')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /choose a display name/i
+    )
+    expect(api.submissions()).toHaveLength(0)
+    expect(localStorage.getItem('paper-plane:display-name')).toBeNull()
+  })
+
+  it('does not offer to try again when the leaderboard refuses the flight', async () => {
+    localStorage.setItem('paper-plane:display-name', 'Ace Pilot')
+    mockApi({
+      [SUBMIT]: [
+        {
+          status: 400,
+          body: { error: 'invalid-throw', message: 'Throws need an angle…' },
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    render(<App />)
+
+    await throwFor(user, 500)
+
+    expect(
+      await screen.findByText(/leaderboard couldn’t accept/i)
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/can’t be reached/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
+  it('lets a named player rename before their rank has loaded', async () => {
+    localStorage.setItem('paper-plane:display-name', 'Ace Pilot')
+    mockApi({
+      [STANDING]: ['offline'],
+      [RENAME]: [{ status: 200, body: { displayName: 'Swift' } }],
+    })
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: /change name/i }))
+    await chooseName(user, 'Swift')
+
+    await vi.waitFor(() =>
+      expect(localStorage.getItem('paper-plane:display-name')).toBe('Swift')
+    )
   })
 })

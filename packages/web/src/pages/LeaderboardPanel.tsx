@@ -20,12 +20,12 @@ const LeaderboardPanel: FC<Props> = ({ leaderboard }) => {
   const {
     displayName,
     standing,
-    naming,
+    namePrompt,
     nameError,
     notice,
     chooseName,
     startRename,
-    cancelNaming,
+    closeNamePrompt,
     retry,
   } = leaderboard
   const [typed, setTyped] = useState('')
@@ -50,6 +50,12 @@ const LeaderboardPanel: FC<Props> = ({ leaderboard }) => {
             {displayName !== null && ` as ${displayName}`}
           </Typography>
         )}
+        {notice === 'rejected' && (
+          <Typography variant="body">
+            The leaderboard couldn’t accept this personal best. It is still
+            saved on this device.
+          </Typography>
+        )}
         {(notice === 'unavailable' || notice === 'rate-limited') && (
           <div className={styles.notice}>
             <Typography variant="body">{NOTICES[notice]}</Typography>
@@ -62,19 +68,19 @@ const LeaderboardPanel: FC<Props> = ({ leaderboard }) => {
       {notice === 'reload' && (
         <div role="alert" className={styles.notice}>
           <Typography variant="body">
-            A new version of Paper Plane is out, so this throw wasn’t submitted.
-            Please reload to keep playing on the leaderboard.
+            A new version of Paper Plane is out, so your personal best wasn’t
+            submitted. Please reload to keep playing on the leaderboard.
           </Typography>
           <Button size="sm" onClick={() => window.location.reload()}>
             Reload
           </Button>
         </div>
       )}
-      {naming !== null ? (
+      {namePrompt !== null ? (
         <form className={styles.form} onSubmit={onSubmit}>
           <Typography variant="body">
-            {naming === 'first'
-              ? 'Choose a display name to put your best throw on the leaderboard.'
+            {namePrompt === 'first'
+              ? 'Choose a display name to go on the leaderboard.'
               : 'Change the name shown on the leaderboard.'}
           </Typography>
           <label htmlFor={NAME_ID} className={styles.label}>
@@ -96,14 +102,13 @@ const LeaderboardPanel: FC<Props> = ({ leaderboard }) => {
           )}
           <div className={styles.actions}>
             <Button type="submit">Save name</Button>
-            <Button variant="outline" onClick={cancelNaming}>
-              {naming === 'first' ? 'Not now' : 'Cancel'}
+            <Button variant="outline" onClick={closeNamePrompt}>
+              {namePrompt === 'first' ? 'Not now' : 'Cancel'}
             </Button>
           </div>
         </form>
       ) : (
-        displayName !== null &&
-        standing !== null && (
+        displayName !== null && (
           <Button variant="outline" size="sm" onClick={openRename}>
             Change name
           </Button>

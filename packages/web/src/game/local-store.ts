@@ -33,10 +33,18 @@ const readJson = (key: string): unknown => {
   }
 }
 
+const removeText = (key: string): void => {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // Nothing stored is the same as nothing to forget.
+  }
+}
+
 const writeJson = (key: string, value: unknown): void =>
   writeText(key, JSON.stringify(value))
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
 const isInteger = (value: unknown): value is number => Number.isInteger(value)
@@ -126,13 +134,6 @@ export const loadDisplayName = (): string | null => {
 
 /** Remembers the player's display name, or forgets it given null. */
 export const saveDisplayName = (name: string | null): void => {
-  if (name !== null) {
-    writeText(NAME_KEY, name)
-    return
-  }
-  try {
-    localStorage.removeItem(NAME_KEY)
-  } catch {
-    // Nothing stored is the same as nothing to forget.
-  }
+  if (name === null) removeText(NAME_KEY)
+  else writeText(NAME_KEY, name)
 }
