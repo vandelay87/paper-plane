@@ -238,7 +238,8 @@ The public subdomain is `plane.akli.dev`. Everything else uses `paper-plane`: th
 
 ### Local persistence (web)
 
-- `localStorage` holds the player ID, the display name, the current design (saved automatically), the personal-best design, and the personal-best distance.
+- `localStorage` holds the player ID, the display name, the current design (saved automatically), the personal-best design, the personal-best distance, and whether the personal best has been submitted.
+- An unsubmitted personal best (its submission failed, was put off, or predates the leaderboard) is submitted on the next load.
 
 ## Testing Decisions
 
@@ -335,8 +336,9 @@ Each ticket is a vertical slice that ends in something verifiable. They are trac
 | 17  | [Owner moderation script](https://github.com/vandelay87/akli-infrastructure/issues/289)                          | akli-infrastructure | 13         |
 | 18  | [Separate Fly, Hangar and Leaderboard pages](https://github.com/vandelay87/paper-plane/issues/31)                | paper-plane         | 10         |
 | 19  | [Submit personal bests and manage display name](https://github.com/vandelay87/paper-plane/issues/13)             | paper-plane         | 10, 13, 18 |
-| 20  | [Leaderboard page with Show more and pinned player row](https://github.com/vandelay87/paper-plane/issues/14)     | paper-plane         | 14, 18, 19 |
-| 21  | [Watch a replay of any leaderboard entry](https://github.com/vandelay87/paper-plane/issues/15)                   | paper-plane         | 20         |
-| 22  | [Add Paper Plane card to the Apps page](https://github.com/vandelay87/personal-website/issues/495)               | personal-website    | 12, 21     |
+| 20  | [Submit unsubmitted personal bests on load](https://github.com/vandelay87/paper-plane/issues/35)                 | paper-plane         | 19         |
+| 21  | [Leaderboard page with Show more and pinned player row](https://github.com/vandelay87/paper-plane/issues/14)     | paper-plane         | 14, 18, 19 |
+| 22  | [Watch a replay of any leaderboard entry](https://github.com/vandelay87/paper-plane/issues/15)                   | paper-plane         | 21         |
+| 23  | [Add Paper Plane card to the Apps page](https://github.com/vandelay87/personal-website/issues/495)               | personal-website    | 12, 22     |
 
 Release order once the backend exists: publish core, then deploy akli-infrastructure with the bumped pin (rescoring runs), then deploy the game.
