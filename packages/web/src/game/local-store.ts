@@ -33,10 +33,18 @@ const readJson = (key: string): unknown => {
   }
 }
 
+const removeText = (key: string): void => {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // Nothing stored is the same as nothing to forget.
+  }
+}
+
 const writeJson = (key: string, value: unknown): void =>
   writeText(key, JSON.stringify(value))
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
 const isInteger = (value: unknown): value is number => Number.isInteger(value)
@@ -63,7 +71,6 @@ export const loadDesign = (): Design | null => {
   return isEditableDesign(stored) ? stored : null
 }
 
-/** Remembers the design being edited, so a reload restores it. */
 /** Remembers the design being edited, so a reload restores it. */
 export const saveDesign = (design: Design): void =>
   writeJson(DESIGN_KEY, design)
@@ -116,3 +123,17 @@ export const loadPersonalBest = (): PersonalBest | null => {
 /** Remembers a new personal best, apart from the design being edited. */
 export const savePersonalBest = (best: PersonalBest): void =>
   writeJson(BEST_KEY, best)
+
+const NAME_KEY = 'paper-plane:display-name'
+
+/** The name the player chose for the leaderboard, or null before they have. */
+export const loadDisplayName = (): string | null => {
+  const stored = readText(NAME_KEY)
+  return stored !== null && stored.trim() !== '' ? stored : null
+}
+
+/** Remembers the player's display name, or forgets it given null. */
+export const saveDisplayName = (name: string | null): void => {
+  if (name === null) removeText(NAME_KEY)
+  else writeText(NAME_KEY, name)
+}
