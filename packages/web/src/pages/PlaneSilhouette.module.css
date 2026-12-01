@@ -1,0 +1,6 @@
+.wing {
+  fill: var(--color-primary);
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}

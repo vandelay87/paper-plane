@@ -1,12 +1,125 @@
-import { Typography } from '@akli-dev/ui'
+import { Button, Typography } from '@akli-dev/ui'
 import type { FC } from 'react'
+import type { Entry } from '../game/leaderboard-api'
+import { useBoard, type BoardProblem } from '../game/use-board'
+import styles from './LeaderboardPage.module.css'
 import Page from './Page'
+import PlaneSilhouette from './PlaneSilhouette'
 
-/** The shared all-time leaderboard; filled in by a later ticket. */
-const LeaderboardPage: FC = () => (
-  <Page heading="Leaderboard">
-    <Typography variant="body">The leaderboard is on its way.</Typography>
-  </Page>
+type Props = { playerId: string }
+
+const Columns: FC = () => (
+  <thead>
+    <tr>
+      <th scope="col">Rank</th>
+      <th scope="col">Plane</th>
+      <th scope="col">Name</th>
+      <th scope="col" className={styles.distance}>
+        Distance
+      </th>
+    </tr>
+  </thead>
 )
+
+const EntryRow: FC<{ entry: Entry; own: boolean }> = ({ entry, own }) => (
+  <tr
+    className={own ? styles.own : undefined}
+    aria-current={own ? 'true' : undefined}
+  >
+    <th scope="row">{entry.rank}</th>
+    <td>
+      <PlaneSilhouette
+        silhouette={entry.silhouette}
+        label={`${entry.displayName}’s plane, seen from above`}
+        className={styles.silhouette}
+      />
+    </td>
+    <td>
+      {entry.displayName}
+      {own && <span className={styles.you}> (you)</span>}
+    </td>
+    <td className={styles.distance}>{`${entry.distance.toFixed(1)} m`}</td>
+  </tr>
+)
+
+/** What the status line says, announced as it changes. */
+const statusFor = (
+  entries: Entry[] | null,
+  problem: BoardProblem | null
+): string => {
+  if (problem !== null) return 'The leaderboard can’t be reached right now.'
+  if (entries === null) return 'Loading the leaderboard…'
+  return entries.length > 0 ? `Showing ${entries.length} entries` : ''
+}
+
+/**
+ * The shared all-time leaderboard: the longest flights, best first, ten at
+ * a time, with the player's own entry always to be found.
+ */
+const LeaderboardPage: FC<Props> = ({ playerId }) => {
+  const {
+    entries,
+    ownEntryId,
+    pinned,
+    hasMore,
+    loadingMore,
+    problem,
+    retry,
+    showMore,
+  } = useBoard(playerId)
+  return (
+    <Page heading="Leaderboard">
+      {entries !== null && entries.length > 0 && (
+        <table className={styles.board} aria-label="Leaderboard">
+          <Columns />
+          <tbody>
+            {entries.map((entry) => (
+              <EntryRow
+                key={entry.entryId}
+                entry={entry}
+                own={entry.entryId === ownEntryId}
+              />
+            ))}
+          </tbody>
+        </table>
+      )}
+      {entries !== null && entries.length === 0 && (
+        <Typography variant="body">
+          No flights yet. Throw one from Fly and be the first on the board.
+        </Typography>
+      )}
+      {/* Always present, so changes to it are announced. */}
+      <p role="status" className={styles.status}>
+        {statusFor(entries, problem)}
+      </p>
+      {problem === 'board' && (
+        <Button variant="outline" className={styles.more} onClick={retry}>
+          Try again
+        </Button>
+      )}
+      {hasMore && (
+        <Button
+          variant="outline"
+          className={styles.more}
+          disabled={loadingMore}
+          onClick={showMore}
+        >
+          {loadingMore ? 'Loading…' : 'Show more'}
+        </Button>
+      )}
+      {pinned !== null && (
+        <table
+          className={`${styles.board} ${styles.pinned}`}
+          aria-label="Your entry"
+        >
+          <Columns />
+          <tbody>
+            <EntryRow entry={pinned} own />
+          </tbody>
+        </table>
+      )}
+    </Page>
+  )
+}
 
 export default LeaderboardPage
