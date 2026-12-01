@@ -2,3 +2,5 @@ pnpm-lock.yaml
 CHANGELOG.md
 .changeset/*.md
 packages/core/src/golden-flights.json
+# Owner-supplied favicon set, shipped exactly as delivered
+packages/web/public/favicon/
