@@ -71,15 +71,15 @@ The name shown beside a player's personal best on the leaderboard. Not unique; t
 _Avoid_: Username, handle
 
 **Personal best**:
-A player's longest attempt that counts: the one the leaderboard holds. A player has at most one, so they appear on the leaderboard once. An attempt that never reaches the leaderboard does not count.
+A player's longest attempt, kept in their browser. A player has at most one, so they appear on the leaderboard once. It is unsubmitted until a submission puts it on the leaderboard.
 _Avoid_: Entry, high score, record
 
 **Submission**:
-Sending an attempt that beats the player's personal best to the leaderboard, which flies it again itself to confirm the distance.
+Sending a player's personal best to the leaderboard, which flies it again itself to confirm the distance.
 _Avoid_: Upload, post
 
 **Leaderboard**:
-Every player's personal best, ordered by distance, shared by all players for all time.
+Every player's submitted personal best, ordered by distance, shared by all players for all time.
 _Avoid_: Board, high scores, rankings
 
 **Rank**:
