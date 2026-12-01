@@ -1,8 +1,8 @@
 import { Button, Typography } from '@akli-dev/ui'
 import { useCallback, useEffect, useRef, useState, type FC } from 'react'
 import { FlightRenderer } from '../game/FlightRenderer'
-import gameStyles from '../game/Game.module.css'
 import { fetchReplay, type Entry, type Replay } from '../game/leaderboard-api'
+import stageStyles from '../game/Stage.module.css'
 import styles from './ReplayView.module.css'
 
 type Props = {
@@ -44,12 +44,12 @@ const ReplayView: FC<Props> = ({ entry, onClose }) => {
   }, [])
 
   /** Plays a fetched replay from the throw. */
-  const play = useCallback((replay: Replay) => {
+  const play = useCallback((fetched: Replay) => {
     setStage('playing')
     rendererRef.current?.play(
-      { distance: replay.distance, path: replay.flightPath },
+      { distance: fetched.distance, path: fetched.flightPath },
       () => setStage('landed'),
-      replay.silhouette
+      fetched.silhouette
     )
   }, [])
 
@@ -94,10 +94,10 @@ const ReplayView: FC<Props> = ({ entry, onClose }) => {
       >
         {`${name}’s flight`}
       </Typography>
-      <div className={gameStyles.stage} hidden={stage === 'failed'}>
+      <div className={stageStyles.stage} hidden={stage === 'failed'}>
         <canvas
           ref={canvasRef}
-          className={gameStyles.canvas}
+          className={stageStyles.canvas}
           aria-hidden="true"
         />
       </div>

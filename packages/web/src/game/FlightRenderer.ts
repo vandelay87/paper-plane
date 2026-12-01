@@ -492,8 +492,7 @@ export class FlightRenderer {
     ctx.lineWidth = 1.5
     ctx.strokeStyle = colours.outline
 
-    if (this.silhouette) {
-      this.drawSilhouette(ctx, this.silhouette, half)
+    if (this.silhouette && this.drawSilhouette(ctx, this.silhouette, half)) {
       ctx.restore()
       return
     }
@@ -522,18 +521,19 @@ export class FlightRenderer {
    * A plane's silhouette seen from above, both halves, nose forward and
    * `half` px from the middle to each end. Drawn in the plane's own frame,
    * already turned to its pitch, so the outline rides the flight like the
-   * dart does.
+   * dart does. Returns false, drawing nothing, for an outline too thin to
+   * draw, so the dart can stand in for it.
    */
   private drawSilhouette(
     ctx: CanvasRenderingContext2D,
     silhouette: Silhouette,
     half: number
-  ): void {
+  ): boolean {
     const { wing } = silhouette
     const ys = wing.map(({ y }) => y)
     const front = Math.min(...ys)
     const length = Math.max(...ys) - front
-    if (wing.length < 3 || length <= 0) return
+    if (wing.length < 3 || length <= 0) return false
     // Millimetres on the sheet to pixels, keeping the outline's proportions.
     const px = (2 * half) / length
     ctx.fillStyle = this.palette.paper
@@ -549,5 +549,6 @@ export class FlightRenderer {
       ctx.fill()
       ctx.stroke()
     }
+    return true
   }
 }

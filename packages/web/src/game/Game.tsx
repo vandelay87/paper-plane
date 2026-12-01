@@ -23,6 +23,7 @@ import { FlightRenderer } from './FlightRenderer'
 import styles from './Game.module.css'
 import { aimBy, DEFAULT_ANGLE, powerAfter, raiseBy } from './keyboard-throw'
 import type { PersonalBest } from './local-store'
+import stageStyles from './Stage.module.css'
 import { DEFAULT_RELEASE_HEIGHT, toThrow } from './throw-steps'
 
 const RAISE_KEYS = new Set(['ArrowUp', 'ArrowRight'])
@@ -251,7 +252,7 @@ const Game: FC<Props> = ({ design, onAttempt }) => {
           jsx-a11y does not count that role as interactive. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
-        className={styles.stage}
+        className={stageStyles.stage}
         role="application"
         aria-label="Throw area"
         aria-describedby="game-instructions"
@@ -265,7 +266,11 @@ const Game: FC<Props> = ({ design, onAttempt }) => {
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
       >
-        <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
+        <canvas
+          ref={canvasRef}
+          className={stageStyles.canvas}
+          aria-hidden="true"
+        />
       </div>
       <div className={styles.meter} aria-hidden="true">
         <div ref={meterRef} className={styles.meterFill} />

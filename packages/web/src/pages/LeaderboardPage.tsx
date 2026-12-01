@@ -22,7 +22,7 @@ const Columns: FC = () => (
         Distance
       </th>
       <th scope="col">
-        <span className={styles.hidden}>Replay</span>
+        <span className={styles.visuallyHidden}>Replay</span>
       </th>
     </tr>
   </thead>

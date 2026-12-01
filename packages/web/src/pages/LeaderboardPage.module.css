@@ -69,7 +69,7 @@
 }
 
 /* Named for screen readers only. */
-.hidden {
+.visuallyHidden {
   position: absolute;
   width: 1px;
   height: 1px;

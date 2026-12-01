@@ -90,8 +90,10 @@ const request = async (
 const isCount = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 1
 
-const isDistance = (value: unknown): value is number =>
+const isFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value)
+
+const isDistance = isFiniteNumber
 
 /** One player's personal best as the leaderboard shows it to anyone. */
 export type Entry = {
@@ -245,10 +247,10 @@ export type Replay = {
 
 const isFlightSample = (value: unknown): value is FlightSample =>
   isRecord(value) &&
-  isDistance(value.t) &&
-  isDistance(value.x) &&
-  isDistance(value.y) &&
-  isDistance(value.pitch)
+  isFiniteNumber(value.t) &&
+  isFiniteNumber(value.x) &&
+  isFiniteNumber(value.y) &&
+  isFiniteNumber(value.pitch)
 
 /** The flight path and silhouette of the entry that `entryId` names. */
 export const fetchReplay = async (
