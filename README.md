@@ -62,7 +62,15 @@ The release script never publishes version `0.0.0`. That version is the placehol
 
 See `.github/workflows/release.yml` and `.github/scripts/release-publish.sh`.
 
-Once the leaderboard backend exists, release in this order: publish core, then deploy akli-infrastructure with the bumped pin (rescoring runs), then deploy the game.
+### Release order
+
+The leaderboard server only accepts submissions made under its own pinned core version, so a physics change ships in this order:
+
+1. Publish core (the steps above).
+2. Bump the `@akli-dev/paper-plane` pin in [akli-infrastructure](https://github.com/vandelay87/akli-infrastructure) and deploy it. Deploying rescores every leaderboard entry under the new physics (see its README, "Paper Plane releases").
+3. Deploy the game.
+
+Between steps 2 and 3, players on the old game get "please reload" when they submit. Their personal best stays unsubmitted and is sent again on the next load. How the rescore works, and its limits, is in that README.
 
 ## License
 
