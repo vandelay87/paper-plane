@@ -147,6 +147,7 @@ The public subdomain is `plane.akli.dev`. Everything else uses `paper-plane`: th
 - **Silhouette**: a low-detail outline of a design, enough to show its rough shape but not to reproduce it exactly.
 - **Player**: identified by a random ID generated in the browser and stored in `localStorage`, plus a display name. There are no accounts.
 - **Entry**: a player's single best submission on the leaderboard.
+- **Entry ID**: a random public ID for an entry, used by the read endpoints. It is never the player ID nor derived from it.
 - **Simulation version**: a version identifier exported by core. It changes whenever any flight result changes.
 
 ### Core public interface
@@ -212,14 +213,15 @@ The public subdomain is `plane.akli.dev`. Everything else uses `paper-plane`: th
   - It stores the result only if it beats the player's stored best. The response reports the server-computed distance, whether it was a new best, and the player's rank.
   - Rate-limited per player ID and per IP.
 - **Rename**: changes a player's display name, under the same name rules.
-- **List**: the top entries ordered by distance, 10 per page, with cursor-based pagination. Each entry carries rank, display name, distance, and silhouette.
-- **Player entry**: a given player's entry and rank, for the pinned row.
-- **Replay**: an entry's flight path and silhouette.
+- **List**: the top entries ordered by distance, 10 per page, with cursor-based pagination. Each entry carries its entry ID, rank, display name, distance, and silhouette.
+- **Player entry**: a given player's entry ID, entry and rank, for the pinned row.
+- **Replay**: an entry's flight path and silhouette, looked up by entry ID.
 - **No raw design**: the raw design and throw of an entry are never returned by any read endpoint. They are stored server-side only.
+- **No player IDs**: no read endpoint returns a player ID, not even inside a pagination cursor, because the player ID alone is enough to rename an entry.
 
 ### Data model
 
-- One entry per player: player ID, display name, the stored design and throw (private), distance, simulation version, and timestamps.
+- One entry per player: player ID, entry ID, display name, the stored design and throw (private), distance, simulation version, and timestamps.
 - Ordering by distance supports the top-N list, paginated listing, and rank lookup.
 - The flight path for replays is either stored with the entry or recomputed on demand. Both are valid because the simulation is deterministic, and the choice is left to implementation.
 
