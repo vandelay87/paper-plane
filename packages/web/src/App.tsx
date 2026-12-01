@@ -47,7 +47,10 @@ const Pages: FC = () => {
           <HangarPage design={design} best={best} onChange={setDesign} />
         }
       />
-      <Route path="/leaderboard" element={<LeaderboardPage />} />
+      <Route
+        path="/leaderboard"
+        element={<LeaderboardPage playerId={playerId} />}
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

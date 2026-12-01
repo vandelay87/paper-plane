@@ -1,6 +1,7 @@
 import {
   SIMULATION_VERSION,
   type Design,
+  type Silhouette,
   type Throw,
 } from '@akli-dev/paper-plane'
 import { isRecord } from './local-store'
@@ -18,6 +19,8 @@ export type LeaderboardFailure =
   | { kind: 'version-mismatch' }
   /** The display name broke a rule; the message says which. */
   | { kind: 'invalid-name'; message: string }
+  /** The page asked for no longer exists: start again from the top. */
+  | { kind: 'invalid-cursor' }
   /** The player has no personal best on the leaderboard yet. */
   | { kind: 'no-personal-best' }
   /** Too many requests: try again in a while. */
@@ -45,6 +48,7 @@ const failureFrom = (status: number, body: unknown): LeaderboardFailure => {
           : 'That name cannot be used.',
     }
   }
+  if (error === 'invalid-cursor') return { kind: 'invalid-cursor' }
   if (status === 404 && error === 'no-entry')
     return { kind: 'no-personal-best' }
   if (status === 429) return { kind: 'rate-limited' }
@@ -87,6 +91,39 @@ const isCount = (value: unknown): value is number =>
 
 const isDistance = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value)
+
+/** One player's personal best as the leaderboard shows it to anyone. */
+export type Entry = {
+  entryId: string
+  rank: number
+  displayName: string
+  distance: number
+  silhouette: Silhouette
+}
+
+const isSilhouette = (value: unknown): value is Silhouette =>
+  isRecord(value) &&
+  Array.isArray(value.wing) &&
+  value.wing.every(
+    (point) =>
+      isRecord(point) &&
+      typeof point.x === 'number' &&
+      typeof point.y === 'number'
+  )
+
+const isEntry = (value: unknown): value is Entry =>
+  isRecord(value) &&
+  typeof value.entryId === 'string' &&
+  isCount(value.rank) &&
+  typeof value.displayName === 'string' &&
+  isDistance(value.distance) &&
+  isSilhouette(value.silhouette)
+
+const entryFrom = (value: unknown): Entry | null => {
+  if (!isEntry(value)) return null
+  const { entryId, rank, displayName, distance, silhouette } = value
+  return { entryId, rank, displayName, distance, silhouette }
+}
 
 type Submission = {
   playerId: string
@@ -148,4 +185,51 @@ export const fetchStanding = async (
     return { ok: false, failure: { kind: 'unavailable' } }
   }
   return { ok: true, value: { distance, rank } }
+}
+
+/** A page of the leaderboard, best first. */
+export type EntriesPage = {
+  entries: Entry[]
+  /** Where the next page starts, or null on the last page. */
+  nextCursor: string | null
+}
+
+/** The leaderboard's top page, or the page that `cursor` names. */
+export const fetchEntries = async (
+  cursor?: string
+): Promise<LeaderboardResult<EntriesPage>> => {
+  const query =
+    cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`
+  const result = await request('GET', `/entries${query}`)
+  if (!result.ok) return result
+  const { entries, nextCursor } = result.value
+  const parsed = Array.isArray(entries) ? entries.map(entryFrom) : [null]
+  if (
+    parsed.some((e) => e === null) ||
+    (nextCursor !== undefined && typeof nextCursor !== 'string')
+  ) {
+    return { ok: false, failure: { kind: 'unavailable' } }
+  }
+  return {
+    ok: true,
+    value: {
+      entries: parsed as Entry[],
+      nextCursor: typeof nextCursor === 'string' ? nextCursor : null,
+    },
+  }
+}
+
+/** The player's own entry and rank, for finding them on the board. */
+export const fetchPlayerEntry = async (
+  playerId: string
+): Promise<LeaderboardResult<Entry>> => {
+  const result = await request(
+    'GET',
+    `/players/${encodeURIComponent(playerId)}`
+  )
+  if (!result.ok) return result
+  const found = entryFrom(result.value)
+  return found === null
+    ? { ok: false, failure: { kind: 'unavailable' } }
+    : { ok: true, value: found }
 }

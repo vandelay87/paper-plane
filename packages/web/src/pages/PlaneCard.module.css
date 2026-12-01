@@ -17,13 +17,6 @@
   aspect-ratio: 210 / 297;
 }
 
-.wing {
-  fill: var(--color-primary);
-  stroke: var(--color-primary);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
 .title {
   flex: 1;
 }
