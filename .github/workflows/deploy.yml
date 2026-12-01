@@ -37,11 +37,12 @@ jobs:
           aws-region: eu-west-2
 
       # s3 sync guesses Content-Type from the extension, and older MIME tables
-      # don't know .webmanifest, so the manifest is uploaded with its type set.
+      # don't know .webmanifest, so every manifest is uploaded again with its
+      # type set. Both land before the invalidation below.
       - name: Deploy to S3
         run: |
-          aws s3 sync ./packages/web/dist s3://${{ vars.AWS_S3_BUCKET_NAME }} --delete --exclude "*.webmanifest"
-          aws s3 cp ./packages/web/dist/favicon/site.webmanifest s3://${{ vars.AWS_S3_BUCKET_NAME }}/favicon/site.webmanifest --content-type application/manifest+json
+          aws s3 sync ./packages/web/dist s3://${{ vars.AWS_S3_BUCKET_NAME }} --delete
+          aws s3 cp ./packages/web/dist s3://${{ vars.AWS_S3_BUCKET_NAME }} --recursive --exclude "*" --include "*.webmanifest" --content-type application/manifest+json
 
       - name: Invalidate CloudFront
         run: aws cloudfront create-invalidation --distribution-id ${{ vars.AWS_CLOUDFRONT_DISTRIBUTION_ID }} --paths "/*"
