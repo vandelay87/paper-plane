@@ -14,6 +14,13 @@
     align-items: start;
   }
 
+  /* Everything but the card stays in the main column, under the throw area.
+     Left to auto-placement, the leaderboard panel would fill the cell under
+     the card instead, below a row as tall as the canvas. */
+  .fly > :not(aside) {
+    grid-column: 1;
+  }
+
   .fly > aside {
     grid-column: 2;
     grid-row: 1;
