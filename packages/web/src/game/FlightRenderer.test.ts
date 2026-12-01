@@ -48,4 +48,65 @@ describe('FlightRenderer', () => {
       vi.advanceTimersByTime(100)
     }).not.toThrow()
   })
+
+  it.each([
+    {
+      shape: 'its silhouette',
+      silhouette: {
+        wing: [
+          { x: 0, y: 40 },
+          { x: 50, y: 60 },
+          { x: 100, y: 100 },
+          { x: 100, y: 120 },
+          { x: 50, y: 180 },
+          { x: 0, y: 200 },
+        ],
+      },
+    },
+    {
+      shape: 'the dart, when its silhouette is too thin to draw',
+      silhouette: {
+        wing: [
+          { x: 0, y: 40 },
+          { x: 50, y: 40 },
+        ],
+      },
+    },
+  ])(
+    'draws a replay with the plane as $shape, through to touchdown',
+    ({ silhouette }) => {
+      // A canvas with size and a 2D context that accepts every call, so the
+      // frames are drawn rather than skipped.
+      const calls = new Set<string>()
+      const context = new Proxy({} as CanvasRenderingContext2D, {
+        get:
+          (_, name) =>
+          (...args: unknown[]) => {
+            calls.add(String(name))
+            return args
+          },
+        set: () => true,
+      })
+      const drawable = document.createElement('canvas')
+      drawable.getContext = (() =>
+        context) as unknown as typeof drawable.getContext
+      drawable.getBoundingClientRect = () => new DOMRect(0, 0, 400, 300)
+      document.body.append(drawable)
+      const drawing = new FlightRenderer(drawable)
+      const flight = simulateFlight(
+        DEFAULT_DESIGN,
+        { angle: 10, power: 50, releaseHeight: 140 },
+        CALM_CONDITIONS
+      )
+      const onEnd = vi.fn()
+
+      drawing.play(flight, onEnd, silhouette)
+      vi.advanceTimersByTime(15_000)
+
+      expect(onEnd).toHaveBeenCalledOnce()
+      expect(calls).toContain('fill')
+      drawing.destroy()
+      drawable.remove()
+    }
+  )
 })

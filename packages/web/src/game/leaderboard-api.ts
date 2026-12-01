@@ -1,6 +1,7 @@
 import {
   SIMULATION_VERSION,
   type Design,
+  type FlightSample,
   type Silhouette,
   type Throw,
 } from '@akli-dev/paper-plane'
@@ -89,8 +90,10 @@ const request = async (
 const isCount = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 1
 
-const isDistance = (value: unknown): value is number =>
+const isFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value)
+
+const isDistance = isFiniteNumber
 
 /** One player's personal best as the leaderboard shows it to anyone. */
 export type Entry = {
@@ -232,4 +235,45 @@ export const fetchPlayerEntry = async (
   return found === null
     ? { ok: false, failure: { kind: 'unavailable' } }
     : { ok: true, value: found }
+}
+
+/** An entry's flight, to watch: never the design or throw that flew it. */
+export type Replay = {
+  displayName: string
+  distance: number
+  silhouette: Silhouette
+  flightPath: FlightSample[]
+}
+
+const isFlightSample = (value: unknown): value is FlightSample =>
+  isRecord(value) &&
+  isFiniteNumber(value.t) &&
+  isFiniteNumber(value.x) &&
+  isFiniteNumber(value.y) &&
+  isFiniteNumber(value.pitch)
+
+/** The flight path and silhouette of the entry that `entryId` names. */
+export const fetchReplay = async (
+  entryId: string
+): Promise<LeaderboardResult<Replay>> => {
+  const result = await request(
+    'GET',
+    `/entries/${encodeURIComponent(entryId)}/replay`
+  )
+  if (!result.ok) return result
+  const { displayName, distance, silhouette, flightPath } = result.value
+  if (
+    typeof displayName !== 'string' ||
+    !isDistance(distance) ||
+    !isSilhouette(silhouette) ||
+    !Array.isArray(flightPath) ||
+    flightPath.length === 0 ||
+    !flightPath.every(isFlightSample)
+  ) {
+    return { ok: false, failure: { kind: 'unavailable' } }
+  }
+  return {
+    ok: true,
+    value: { displayName, distance, silhouette, flightPath },
+  }
 }
