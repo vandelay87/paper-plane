@@ -72,22 +72,30 @@ _Avoid_: Username, handle
 
 **Personal best**:
 A player's longest attempt, kept in their browser. A player has at most one, so they appear on the leaderboard once. It is unsubmitted until a submission puts it on the leaderboard, or refused if the leaderboard turns it down for good. A refused personal best is never submitted again; only a new personal best can take its place.
-_Avoid_: Entry, high score, record
+_Avoid_: High score, record
 
 **Submission**:
 Sending a player's personal best to the leaderboard, which flies it again itself to confirm the distance.
 _Avoid_: Upload, post
 
+**Entry**:
+A submitted personal best as the leaderboard holds it: one per player, with the distance the leaderboard flew it to. The personal best lives in the player's browser; the entry lives on the leaderboard.
+_Avoid_: Score, row, record
+
+**Entry ID**:
+The random public ID the leaderboard gives an entry, used to name it in listings and replays. It is never the player's ID, nor derived from it, because the player's ID alone is enough to change their entry.
+_Avoid_: Public player ID
+
 **Leaderboard**:
-Every player's submitted personal best, ordered by distance, shared by all players for all time.
+Every player's entry, ordered by distance, shared by all players for all time.
 _Avoid_: Board, high scores, rankings
 
 **Rank**:
-A personal best's position on the leaderboard: one more than the number of personal bests that flew further. Equal distances share a rank.
+An entry's standing on the leaderboard: one more than the number of entries that flew further. Equal distances share a rank.
 _Avoid_: Position, place
 
 **Replay**:
-A personal best's flight path played back, with the plane drawn as its silhouette.
+An entry's flight path played back, with the plane drawn as its silhouette.
 
 ## Versions
 
