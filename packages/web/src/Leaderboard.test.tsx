@@ -1,11 +1,14 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SIMULATION_VERSION } from '@akli-dev/paper-plane'
 import { expectNoA11yViolations, mockSystemTheme } from '../tests/setup'
 import App from './App'
+import { DEFAULT_DESIGN } from './game/default-design'
 
-type Reply = { status: number; body?: unknown } | 'offline'
+type Answer = { status: number; body?: unknown } | 'offline'
+/** An answer, or one held back until the test lets it through. */
+type Reply = Answer | Promise<Answer>
 
 /**
  * Stands in for the leaderboard API at the fetch layer. Each route answers
@@ -29,7 +32,7 @@ const mockApi = (routes: Partial<Record<string, Reply[]>> = {}) => {
       const queue = routes[route] ?? [
         { status: 404, body: { error: 'no-entry' } },
       ]
-      const reply = queue.length > 1 ? queue.shift()! : queue[0]!
+      const reply = await (queue.length > 1 ? queue.shift()! : queue[0]!)
       if (reply === 'offline') throw new TypeError('Failed to fetch')
       return new Response(JSON.stringify(reply.body ?? {}), {
         status: reply.status,
@@ -419,5 +422,277 @@ describe('Leaderboard submission', () => {
     await vi.waitFor(() =>
       expect(localStorage.getItem('paper-plane:display-name')).toBe('Swift')
     )
+  })
+})
+
+describe('An unsubmitted personal best on load', () => {
+  const BEST = {
+    distance: 33.5,
+    design: DEFAULT_DESIGN,
+    throw: { angle: 12.5, power: 80 },
+  }
+
+  /** Stores a personal best as an earlier visit left it. */
+  const storeBest = (extra: Record<string, unknown> = {}) =>
+    localStorage.setItem(
+      'paper-plane:best',
+      JSON.stringify({ ...BEST, ...extra })
+    )
+
+  const storeName = () =>
+    localStorage.setItem('paper-plane:display-name', 'Ace Pilot')
+
+  /** Renders the game afresh, as a reload would. */
+  const reload = () => {
+    cleanup()
+    render(<App />)
+  }
+
+  /** Lets every answer the mocked leaderboard owes arrive. */
+  const settle = () => act(async () => {})
+
+  const ACCEPTED: Reply = {
+    status: 200,
+    body: { distance: 33.5, newBest: true, rank: 4 },
+  }
+
+  beforeEach(() => {
+    mockSystemTheme(false)
+    vi.useFakeTimers({
+      toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
+    })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('is submitted under the stored name, and its rank shown', async () => {
+    storeName()
+    // Saved before the leaderboard existed: no record of a submission.
+    storeBest()
+    const api = mockApi({ [SUBMIT]: [ACCEPTED] })
+
+    render(<App />)
+
+    expect(await screen.findByText(/rank 4: 33\.5 m/i)).toBeInTheDocument()
+    expect(api.submissions().map(({ body }) => body)).toMatchObject([
+      {
+        displayName: 'Ace Pilot',
+        design: DEFAULT_DESIGN,
+        throw: BEST.throw,
+        simulationVersion: SIMULATION_VERSION,
+      },
+    ])
+  })
+
+  it('is never sent again once submitted', async () => {
+    storeName()
+    storeBest()
+    const api = mockApi({
+      [SUBMIT]: [ACCEPTED],
+      [STANDING]: [
+        {
+          status: 200,
+          body: { rank: 4, distance: 33.5, displayName: 'Ace Pilot' },
+        },
+      ],
+    })
+    render(<App />)
+    await screen.findByText(/rank 4/i)
+
+    reload()
+
+    expect(await screen.findByText(/rank 4: 33\.5 m/i)).toBeInTheDocument()
+    expect(api.submissions()).toHaveLength(1)
+  })
+
+  it('asks for a display name first when the player has none', async () => {
+    storeBest({ submission: 'unsubmitted' })
+    const api = mockApi({ [SUBMIT]: [ACCEPTED] })
+    const user = userEvent.setup()
+    render(<App />)
+
+    expect(
+      screen.getByText(/choose a display name to go on the leaderboard/i)
+    ).toBeInTheDocument()
+    expect(api.submissions()).toHaveLength(0)
+
+    await chooseName(user, 'Ace Pilot')
+
+    expect(await screen.findByText(/rank 4: 33\.5 m/i)).toBeInTheDocument()
+    expect(api.submissions().map(({ body }) => body)).toMatchObject([
+      { displayName: 'Ace Pilot', throw: BEST.throw },
+    ])
+  })
+
+  it('is asked about again on the next load after "Not now"', async () => {
+    storeBest()
+    const api = mockApi({ [SUBMIT]: [ACCEPTED] })
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Not now' }))
+    reload()
+    await chooseName(user, 'Ace Pilot')
+
+    expect(await screen.findByText(/rank 4/i)).toBeInTheDocument()
+    expect(api.submissions()).toHaveLength(1)
+  })
+
+  it.each<[string, Reply]>([
+    ['the player is offline', 'offline'],
+    ['the server fails', { status: 503, body: { message: 'Unavailable' } }],
+    ['submissions are rate-limited', { status: 429, body: {} }],
+  ])('is tried again on the next load when %s', async (_, failure) => {
+    storeName()
+    storeBest()
+    const api = mockApi({ [SUBMIT]: [failure, ACCEPTED] })
+    render(<App />)
+    await settle()
+    expect(screen.queryByText(/rank 4/i)).toBeNull()
+
+    reload()
+
+    expect(await screen.findByText(/rank 4: 33\.5 m/i)).toBeInTheDocument()
+    expect(api.submissions()).toHaveLength(2)
+  })
+
+  it('is not tried again once the leaderboard refuses it', async () => {
+    storeName()
+    storeBest()
+    const api = mockApi({
+      [SUBMIT]: [
+        { status: 400, body: { error: 'invalid-throw', message: 'No.' } },
+        ACCEPTED,
+      ],
+    })
+    render(<App />)
+    expect(
+      await screen.findByText(/leaderboard couldn’t accept/i)
+    ).toBeInTheDocument()
+
+    reload()
+    await settle()
+
+    expect(api.submissions()).toHaveLength(1)
+  })
+
+  it('asks for a reload when the leaderboard runs a newer simulation', async () => {
+    storeName()
+    storeBest()
+    const api = mockApi({
+      [SUBMIT]: [
+        { status: 409, body: { error: 'version-mismatch' } },
+        ACCEPTED,
+      ],
+    })
+    render(<App />)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(/please reload/i)
+
+    // Reloading picks up the new version, and it is submitted then.
+    reload()
+    expect(await screen.findByText(/rank 4/i)).toBeInTheDocument()
+    expect(api.submissions()).toHaveLength(2)
+  })
+
+  it('is replaced by a new personal best as the one to submit', async () => {
+    storeName()
+    storeBest({ distance: 20 })
+    const api = mockApi({
+      [SUBMIT]: [
+        'offline',
+        { status: 200, body: { distance: 33.5, newBest: true, rank: 3 } },
+      ],
+    })
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByText(/can’t be reached/)
+
+    await throwFor(user, 500)
+    await screen.findByText(/rank 3: 33\.5 m/i)
+    reload()
+    await settle()
+
+    expect(api.submissions()).toHaveLength(2)
+    expect(api.submissions()[1]!.body).toMatchObject({
+      throw: { power: expect.any(Number) },
+    })
+    expect(api.submissions()[1]!.body).not.toMatchObject({
+      throw: BEST.throw,
+    })
+  })
+
+  it('stays unsubmitted when an older one’s answer arrives after it', async () => {
+    storeName()
+    storeBest({ distance: 20 })
+    let answerOld: (reply: Answer) => void = () => {}
+    const oldAnswer = new Promise<Answer>((resolve) => (answerOld = resolve))
+    const api = mockApi({ [SUBMIT]: [oldAnswer, 'offline'] })
+    const user = userEvent.setup()
+    render(<App />)
+
+    // A new personal best fails to submit while the old one's answer is
+    // still on its way.
+    await throwFor(user, 500)
+    await screen.findByText(/can’t be reached/)
+    answerOld(ACCEPTED)
+    await settle()
+    reload()
+    await settle()
+
+    expect(api.submissions()).toHaveLength(3)
+  })
+
+  it('shows the rank already held when it cannot go up', async () => {
+    storeName()
+    storeBest()
+    mockApi({
+      [SUBMIT]: [{ status: 503, body: {} }],
+      [STANDING]: [
+        {
+          status: 200,
+          body: { rank: 9, distance: 20.1, displayName: 'Ace Pilot' },
+        },
+      ],
+    })
+
+    render(<App />)
+
+    expect(await screen.findByText(/rank 9: 20\.1 m/i)).toBeInTheDocument()
+    expect(screen.getByText(/can’t be reached/)).toBeInTheDocument()
+  })
+
+  it('asks for another name when the stored one is rejected', async () => {
+    storeName()
+    storeBest()
+    const api = mockApi({
+      [SUBMIT]: [
+        {
+          status: 400,
+          body: {
+            error: 'invalid-name',
+            message: 'That name isn’t allowed. Please choose another.',
+          },
+        },
+        ACCEPTED,
+      ],
+    })
+    const user = userEvent.setup()
+    render(<App />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'That name isn’t allowed. Please choose another.'
+    )
+    await chooseName(user, 'Swift')
+
+    expect(await screen.findByText(/rank 4/i)).toBeInTheDocument()
+    expect(api.submissions().map(({ body }) => body)).toMatchObject([
+      { displayName: 'Ace Pilot' },
+      { displayName: 'Swift' },
+    ])
   })
 })

@@ -71,7 +71,7 @@ The name shown beside a player's personal best on the leaderboard. Not unique; t
 _Avoid_: Username, handle
 
 **Personal best**:
-A player's longest attempt, kept in their browser. A player has at most one, so they appear on the leaderboard once. It is unsubmitted until a submission puts it on the leaderboard.
+A player's longest attempt, kept in their browser. A player has at most one, so they appear on the leaderboard once. It is unsubmitted until a submission puts it on the leaderboard, or refused if the leaderboard turns it down for good. A refused personal best is never submitted again; only a new personal best can take its place.
 _Avoid_: Entry, high score, record
 
 **Submission**:
