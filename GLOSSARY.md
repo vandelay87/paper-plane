@@ -37,11 +37,15 @@ _Avoid_: Thumbnail, preview
 ## Throwing and flying
 
 **Throw**:
-The angle and power a plane is launched with, each rounded to fixed steps.
+The angle, power and release height a plane is launched with, each rounded to fixed steps.
 _Avoid_: Launch, shot
 
+**Release height**:
+How far above the hill-top the thrower's hand lets go of the plane, in whole centimetres from 50 to 220. Part of the throw, chosen by the player. Throws are fastest from the shoulder (140 cm), so height is a trade-off. Not the conditions' launch height, which is the hill-top's own height above the ground.
+_Avoid_: Hand height, throw height
+
 **Conditions**:
-The environment a flight happens in, such as wind and launch height. v1 has one fixed calm set.
+The environment a flight happens in, such as wind and launch height (the hill-top's height above the ground). v1 has one fixed calm set.
 _Avoid_: Weather, environment
 
 **Flight**:

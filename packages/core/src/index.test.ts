@@ -3,15 +3,18 @@ import * as core from '@akli-dev/paper-plane'
 
 describe('@akli-dev/paper-plane', () => {
   it('exposes the simulation version through the package entry', () => {
-    expect(core.SIMULATION_VERSION).toBe(1)
+    expect(core.SIMULATION_VERSION).toBe(2)
   })
 
-  it('exports the simulation, validation, fold ranges and silhouette but none of their geometry or aerodynamics helpers', () => {
+  it('exports the simulation, validation, fold and throw ranges and silhouette but none of their geometry or aerodynamics helpers', () => {
     expect(Object.keys(core).sort()).toEqual([
       'CALM_CONDITIONS',
       'FOLD_RANGES',
+      'SHOULDER_HEIGHT',
       'SIMULATION_VERSION',
+      'THROW_RANGES',
       'deriveSilhouette',
+      'isValidThrow',
       'paperUsage',
       'simulateFlight',
       'validateDesign',

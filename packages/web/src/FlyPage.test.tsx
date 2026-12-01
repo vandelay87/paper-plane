@@ -14,7 +14,7 @@ const silhouette = () =>
   screen.getAllByTestId('silhouette')[0]!.getAttribute('points')
 
 // Throws play back in real time; see Throw.test.tsx for this fake clock.
-// Half a second of wind-up at the default aim flies the default plane 33.5 m.
+// Half a second of wind-up at the default aim flies the default plane 40.0 m.
 const throwAtHalfPower = async (user: ReturnType<typeof userEvent.setup>) => {
   throwArea()!.focus()
   await user.keyboard('[Space>]')
@@ -97,7 +97,7 @@ describe('Fly page', () => {
     await throwAtHalfPower(user)
 
     expect(screen.getByRole('status')).toHaveTextContent(/last throw/i)
-    expect(screen.getByRole('status')).not.toHaveTextContent('33.5 m')
+    expect(screen.getByRole('status')).not.toHaveTextContent('40.0 m')
   })
 
   it('offers to tweak the plane once a throw has landed', async () => {
@@ -128,7 +128,7 @@ describe('Fly page', () => {
     await user.click(screen.getByRole('link', { name: 'Fly' }))
 
     expect(screen.getByText(/personal best/i)).toHaveTextContent(
-      'Personal best: 33.5 m'
+      'Personal best: 40.0 m'
     )
   })
 
@@ -170,7 +170,7 @@ describe('Fly page', () => {
       render(<App />)
 
       expect(screen.getByText(/personal best/i)).toHaveTextContent(
-        'Personal best: 33.5 m'
+        'Personal best: 40.0 m'
       )
     })
 

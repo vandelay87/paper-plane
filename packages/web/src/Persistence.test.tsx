@@ -141,7 +141,7 @@ describe('Saved design', () => {
 
 // Throws play back in real time; see Throw.test.tsx for this fake clock. At
 // the default aim, a quarter second of wind-up flies the default plane
-// 24.7 m and half a second flies it 33.5 m.
+// 28.1 m and half a second flies it 40.0 m.
 const throwFor = async (
   user: ReturnType<typeof userEvent.setup>,
   ms: number
@@ -178,13 +178,13 @@ describe('Personal best', () => {
     render(<App />)
 
     await throwFor(user, 250)
-    expect(personalBest()).toHaveTextContent('Personal best: 24.7 m')
+    expect(personalBest()).toHaveTextContent('Personal best: 28.1 m')
 
     await throwFor(user, 500)
-    expect(personalBest()).toHaveTextContent('Personal best: 33.5 m')
+    expect(personalBest()).toHaveTextContent('Personal best: 40.0 m')
 
     await throwFor(user, 250)
-    expect(personalBest()).toHaveTextContent('Personal best: 33.5 m')
+    expect(personalBest()).toHaveTextContent('Personal best: 40.0 m')
   })
 
   it('counts a flight cut short by throwing again', async () => {
@@ -193,15 +193,15 @@ describe('Personal best', () => {
     const game = screen.getByRole('application', { name: /throw/i })
     game.focus()
 
-    // A 33.5 m throw, then a 24.7 m one released a second into its flight.
+    // A 40.0 m throw, then a 28.1 m one released a second into its flight.
     await user.keyboard('[Space>]')
     act(() => vi.advanceTimersByTime(500))
     await user.keyboard('[/Space]')
     act(() => vi.advanceTimersByTime(1000))
     await throwFor(user, 250)
 
-    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 24.7 m')
-    expect(personalBest()).toHaveTextContent('Personal best: 33.5 m')
+    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 28.1 m')
+    expect(personalBest()).toHaveTextContent('Personal best: 40.0 m')
   })
 
   it('is kept across reloads', async () => {
@@ -211,7 +211,7 @@ describe('Personal best', () => {
 
     reload()
 
-    expect(personalBest()).toHaveTextContent('Personal best: 33.5 m')
+    expect(personalBest()).toHaveTextContent('Personal best: 40.0 m')
   })
 
   it('cannot be loaded before there is one', () => {

@@ -30,6 +30,11 @@ export type Throw = {
   angle: number
   /** Percent of the maximum throw speed, in 1% steps, 0 to 100. */
   power: number
+  /**
+   * How far above the hill-top the hand lets go, in whole centimetres, 50 to
+   * 220. Throws are fastest from the shoulder, at 140.
+   */
+  releaseHeight: number
 }
 
 /** The environment a flight happens in. */

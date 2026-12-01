@@ -1,5 +1,6 @@
 import {
   CALM_CONDITIONS,
+  SHOULDER_HEIGHT,
   type Flight,
   type FlightSample,
 } from '@akli-dev/paper-plane'
@@ -24,8 +25,15 @@ const MARKER_SPACING = 5
 const PLANE_LENGTH = 0.9
 /** How far back, in metres, the arm draws the plane at a full wind-up. */
 const MAX_PULL = 0.8
-/** The thrower's shoulder, in metres from the launch point. */
-const SHOULDER = { x: -1.1, y: 1.1 }
+/**
+ * The thrower, in metres: where they stand behind the launch point, and the
+ * heights above the hill-top of their hip and shoulder. The hand holds the
+ * plane at the launch point, at the release height.
+ */
+const THROWER_X = -0.55
+const HIP = 0.85
+const SHOULDER = SHOULDER_HEIGHT / 100
+const HEAD_RADIUS = 0.13
 /** Resolution cap: sharper than 2× costs battery without looking better. */
 const MAX_PIXEL_RATIO = 2
 /** The least world, in metres, that fits on screen in each direction. */
@@ -49,6 +57,14 @@ type Palette = {
   aim: string
 }
 
+/** The plane in the hand, `releaseHeight` cm above the hill-top. */
+const heldPose = (releaseHeight: number): FlightSample => ({
+  t: 0,
+  x: 0,
+  y: LAUNCH_HEIGHT + releaseHeight / 100,
+  pitch: 0,
+})
+
 /** A throw being wound up by a pointer gesture. */
 type Winding = {
   /** How far the arm is drawn back, 0 to 1. */
@@ -62,8 +78,6 @@ type Playback = {
   startedAt: number
   onEnd: () => void
 }
-
-const LAUNCH_POSE: FlightSample = { t: 0, x: 0, y: LAUNCH_HEIGHT, pitch: 0 }
 
 const readPalette = (): Palette => {
   const style = getComputedStyle(document.documentElement)
@@ -118,7 +132,10 @@ export class FlightRenderer {
   private height = 0
   private frame: number | null = null
   private playback: Playback | null = null
-  private pose: FlightSample = LAUNCH_POSE
+  private pose: FlightSample = heldPose(SHOULDER_HEIGHT)
+  /** Whether the plane is in the hand, waiting to be thrown. */
+  private held = true
+  private scale = 0
   private trail: FlightSample[] = []
   private aimAngle: number | null = null
   private winding: Winding | null = null
@@ -140,28 +157,36 @@ export class FlightRenderer {
     this.resize()
   }
 
-  /**
-   * Shows the plane on the hill-top aimed at `angle` degrees, ready to throw.
-   * Ignored while a flight is playing.
-   */
-  aim(angle: number): void {
-    this.aimAngle = angle
-    this.showHeld(null)
+  /** CSS px on screen per metre of the world, 0 before the canvas has size. */
+  get pixelsPerMetre(): number {
+    return this.scale
   }
 
   /**
-   * Shows a throw being wound up: the arm drawn back by `pull` (0 to 1) and,
-   * once the flick is heading somewhere, the arrow pointing at `angle`
-   * degrees. Ignored while a flight is playing, as `aim` is: a gesture that
-   * turns out not to be a throw leaves the flight in the air alone.
+   * Shows the plane in the thrower's hand, `releaseHeight` cm above the
+   * hill-top, aimed at `angle` degrees and ready to throw. Ignored while a
+   * flight is playing.
    */
-  windUp(pull: number, angle: number | null): void {
-    this.showHeld({ pull, angle })
+  aim(angle: number, releaseHeight: number): void {
+    this.aimAngle = angle
+    this.showHeld(null, releaseHeight)
+  }
+
+  /**
+   * Shows a throw being wound up: the arm drawn back by `pull` (0 to 1), the
+   * hand `releaseHeight` cm above the hill-top and, once the flick is heading
+   * somewhere, the arrow pointing at `angle` degrees. Ignored while a flight
+   * is playing, as `aim` is: a gesture that turns out not to be a throw
+   * leaves the flight in the air alone.
+   */
+  windUp(pull: number, angle: number | null, releaseHeight: number): void {
+    this.showHeld({ pull, angle }, releaseHeight)
   }
 
   /** Plays a flight from the throw, calling `onEnd` once it touches down. */
   play(flight: Flight, onEnd: () => void): void {
     this.winding = null
+    this.held = false
     this.playback = { flight, startedAt: performance.now(), onEnd }
     this.pose = flight.path[0]
     this.trail = []
@@ -176,11 +201,12 @@ export class FlightRenderer {
     this.themeObserver.disconnect()
   }
 
-  /** Puts the plane back in the hand on the hill-top, unless it is flying. */
-  private showHeld(winding: Winding | null): void {
+  /** Puts the plane back in the thrower's hand, unless it is flying. */
+  private showHeld(winding: Winding | null, releaseHeight: number): void {
     this.winding = winding
     if (this.playback) return
-    this.pose = LAUNCH_POSE
+    this.held = true
+    this.pose = heldPose(releaseHeight)
     this.trail = []
     this.requestDraw()
   }
@@ -190,6 +216,7 @@ export class FlightRenderer {
     const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
     this.width = width
     this.height = height
+    this.scale = Math.min(height / VIEW_HEIGHT, width / VIEW_WIDTH)
     this.canvas.width = Math.round(width * ratio)
     this.canvas.height = Math.round(height * ratio)
     this.context?.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -224,7 +251,7 @@ export class FlightRenderer {
     const ctx = this.context
     if (!ctx || this.width === 0 || this.height === 0) return
     const colours = this.palette
-    const scale = Math.min(this.height / VIEW_HEIGHT, this.width / VIEW_WIDTH)
+    const { scale } = this
     const groundY = this.height * GROUND_LINE
     const { pose } = this
 
@@ -315,9 +342,12 @@ export class FlightRenderer {
       ctx.setLineDash([])
     }
 
+    // The thrower stands on the hill-top whenever it is in view.
+    if (left < CLIFF_FOOT) this.drawThrower(ctx, toScreen, scale)
+
     // While waiting to throw, the plane is in the thrower's hand, drawn back
     // as the throw winds up, with an arrow for the aim.
-    const waiting = !this.playback && pose === LAUNCH_POSE
+    const waiting = !this.playback && this.held
     const pull = this.winding?.pull ?? 0
     const heldX = waiting ? pose.x - pull * MAX_PULL : pose.x
     const [planeX, planeY] = toScreen(heldX, pose.y)
@@ -357,7 +387,60 @@ export class FlightRenderer {
     )
   }
 
-  /** The thrower's arm, from a shoulder behind the hill-top to the plane. */
+  /**
+   * The thrower, cut from paper: legs, body and head standing on the
+   * hill-top, facing downrange. The throwing arm is drawn separately, as it
+   * follows the hand.
+   */
+  private drawThrower(
+    ctx: CanvasRenderingContext2D,
+    toScreen: (x: number, y: number) => [number, number],
+    scale: number
+  ): void {
+    const colours = this.palette
+    const at = (dx: number, height: number): [number, number] =>
+      toScreen(THROWER_X + dx, LAUNCH_HEIGHT + height)
+    ctx.save()
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = colours.outline
+
+    // Legs: one planted forward, one back, like a throwing stance.
+    ctx.lineWidth = Math.max(3, 0.13 * scale)
+    ctx.beginPath()
+    ctx.moveTo(...at(0, HIP))
+    ctx.lineTo(...at(0.2, 0))
+    ctx.moveTo(...at(0, HIP))
+    ctx.lineTo(...at(-0.22, 0))
+    ctx.stroke()
+
+    // The body, a slightly tapered paper strip from hip to shoulder.
+    ctx.lineWidth = 1.5
+    ctx.fillStyle = colours.paper
+    ctx.beginPath()
+    ctx.moveTo(...at(-0.13, HIP))
+    ctx.lineTo(...at(0.11, HIP))
+    ctx.lineTo(...at(0.13, SHOULDER + 0.06))
+    ctx.lineTo(...at(-0.15, SHOULDER + 0.06))
+    ctx.closePath()
+    ctx.save()
+    ctx.translate(-2, -2)
+    ctx.fillStyle = colours.shadow
+    ctx.fill()
+    ctx.restore()
+    ctx.fill()
+    ctx.stroke()
+
+    // The head, above the shoulders.
+    const [headX, headY] = at(0.02, SHOULDER + 0.1 + HEAD_RADIUS)
+    ctx.beginPath()
+    ctx.arc(headX, headY, HEAD_RADIUS * scale, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  /** The thrower's arm, from the shoulder to the hand holding the plane. */
   private drawArm(
     ctx: CanvasRenderingContext2D,
     toScreen: (x: number, y: number) => [number, number],
@@ -366,17 +449,14 @@ export class FlightRenderer {
     pull: number,
     scale: number
   ): void {
-    const [shoulderX, shoulderY] = toScreen(
-      SHOULDER.x,
-      LAUNCH_HEIGHT + SHOULDER.y
-    )
+    const [shoulderX, shoulderY] = toScreen(THROWER_X, LAUNCH_HEIGHT + SHOULDER)
     // The elbow drops below the line from shoulder to hand, bending more as
     // the arm draws back.
-    const elbowX = (shoulderX + handX) / 2
-    const elbowY = (shoulderY + handY) / 2 + (0.25 + pull * 0.35) * scale
+    const elbowX = (shoulderX + handX) / 2 - pull * 0.15 * scale
+    const elbowY = (shoulderY + handY) / 2 + (0.15 + pull * 0.3) * scale
     ctx.save()
     ctx.strokeStyle = this.palette.outline
-    ctx.lineWidth = Math.max(3, 0.12 * scale)
+    ctx.lineWidth = Math.max(3, 0.1 * scale)
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
     ctx.beginPath()

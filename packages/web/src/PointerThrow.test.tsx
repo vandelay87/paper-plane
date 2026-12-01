@@ -89,7 +89,7 @@ describe('Pointer throw', () => {
     flick(stage)
     watchUntilLanded()
 
-    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 33.5 m')
+    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 40.0 m')
   })
 
   it('does not throw when the pull-back is too short', () => {
@@ -112,7 +112,7 @@ describe('Pointer throw', () => {
     pointer(stage, 'pointerup', { x: 200, y: 300, t: 2080 })
     watchUntilLanded()
 
-    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 33.5 m')
+    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 40.0 m')
   })
 
   it('never shows the exact angle or power mid-flick', () => {
@@ -130,7 +130,7 @@ describe('Pointer throw', () => {
     // A quarter-power flick, then half a second of Space at the default aim.
     flick(stage, { speed: 625 })
     watchUntilLanded()
-    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 24.7 m')
+    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 28.1 m')
 
     stage.focus()
     await user.keyboard('[Space>]')
@@ -138,7 +138,7 @@ describe('Pointer throw', () => {
     await user.keyboard('[/Space]')
     watchUntilLanded()
 
-    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 33.5 m')
+    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 40.0 m')
   })
 
   it('ignores Space while a pointer gesture is under way', async () => {
