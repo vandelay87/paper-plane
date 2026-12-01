@@ -1,0 +1,22 @@
+{
+  "name": "Paper Plane — akli.dev",
+  "short_name": "Paper Plane",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "/favicon/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "theme_color": "#5EB6E6",
+  "background_color": "#FBFAF7",
+  "display": "standalone"
+}
