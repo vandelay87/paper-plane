@@ -49,8 +49,8 @@ const RENAME = 'PUT /paper-plane/players/:id/name'
 const STANDING = 'GET /paper-plane/players/:id'
 
 // Throws play back in real time; see Throw.test.tsx for this fake clock.
-// Half a second of wind-up at the default aim flies the default plane 33.5 m,
-// a quarter second 24.7 m.
+// Half a second of wind-up at the default aim flies the default plane 40.0 m,
+// a quarter second 28.1 m.
 const throwFor = async (
   user: ReturnType<typeof userEvent.setup>,
   ms: number
@@ -89,7 +89,7 @@ describe('Leaderboard submission', () => {
   it('asks for a display name on the first personal best, then submits it', async () => {
     const api = mockApi({
       [SUBMIT]: [
-        { status: 200, body: { distance: 33.5, newBest: true, rank: 4 } },
+        { status: 200, body: { distance: 40, newBest: true, rank: 4 } },
       ],
     })
     const user = userEvent.setup()
@@ -105,10 +105,14 @@ describe('Leaderboard submission', () => {
       playerId: localStorage.getItem('paper-plane:player-id'),
       displayName: 'Ace Pilot',
       design: { noseFolds: 3 },
-      throw: { power: expect.any(Number), angle: expect.any(Number) },
+      throw: {
+        power: expect.any(Number),
+        angle: expect.any(Number),
+        releaseHeight: 140,
+      },
       simulationVersion: SIMULATION_VERSION,
     })
-    expect(screen.getByText(/33\.5 m on the leaderboard/i)).toBeInTheDocument()
+    expect(screen.getByText(/40\.0 m on the leaderboard/i)).toBeInTheDocument()
     expect(localStorage.getItem('paper-plane:display-name')).toBe('Ace Pilot')
   })
 
@@ -122,8 +126,8 @@ describe('Leaderboard submission', () => {
         },
       ],
       [SUBMIT]: [
-        { status: 200, body: { distance: 24.7, newBest: true, rank: 7 } },
-        { status: 200, body: { distance: 33.5, newBest: true, rank: 3 } },
+        { status: 200, body: { distance: 28.1, newBest: true, rank: 7 } },
+        { status: 200, body: { distance: 40, newBest: true, rank: 3 } },
       ],
     })
     const user = userEvent.setup()
@@ -133,9 +137,9 @@ describe('Leaderboard submission', () => {
     expect(await screen.findByText(/rank 9/i)).toBeInTheDocument()
 
     await throwFor(user, 250)
-    expect(await screen.findByText(/rank 7: 24\.7 m/i)).toBeInTheDocument()
+    expect(await screen.findByText(/rank 7: 28\.1 m/i)).toBeInTheDocument()
     await throwFor(user, 500)
-    expect(await screen.findByText(/rank 3: 33\.5 m/i)).toBeInTheDocument()
+    expect(await screen.findByText(/rank 3: 40\.0 m/i)).toBeInTheDocument()
     // Not a personal best, so not submitted.
     await throwFor(user, 250)
 
@@ -157,7 +161,7 @@ describe('Leaderboard submission', () => {
             message: 'Names must be at least 3 characters.',
           },
         },
-        { status: 200, body: { distance: 33.5, newBest: true, rank: 2 } },
+        { status: 200, body: { distance: 40, newBest: true, rank: 2 } },
       ],
     })
     const user = userEvent.setup()
@@ -273,7 +277,7 @@ describe('Leaderboard submission', () => {
     expect(
       within(alert).getByRole('button', { name: 'Reload' })
     ).toBeInTheDocument()
-    expect(screen.getByText(/^personal best:/i)).toHaveTextContent('33.5 m')
+    expect(screen.getByText(/^personal best:/i)).toHaveTextContent('40.0 m')
   })
 
   describe('when the leaderboard cannot take the submission', () => {
@@ -296,7 +300,7 @@ describe('Leaderboard submission', () => {
         const api = mockApi({
           [SUBMIT]: [
             failure,
-            { status: 200, body: { distance: 33.5, newBest: true, rank: 6 } },
+            { status: 200, body: { distance: 40, newBest: true, rank: 6 } },
           ],
         })
         const user = userEvent.setup()
@@ -306,22 +310,22 @@ describe('Leaderboard submission', () => {
 
         expect(await screen.findByText(notice)).toBeInTheDocument()
         expect(screen.queryByRole('alert')).toBeNull()
-        expect(screen.getByText(/^personal best:/i)).toHaveTextContent('33.5 m')
+        expect(screen.getByText(/^personal best:/i)).toHaveTextContent('40.0 m')
         expect(
           JSON.parse(localStorage.getItem('paper-plane:best')!)
         ).toMatchObject({
-          distance: expect.closeTo(33.5, 1),
+          distance: expect.closeTo(40, 1),
         })
 
         // Still playable: another throw flies and lands as usual.
         await throwFor(user, 250)
         expect(screen.getByRole('status')).toHaveTextContent(
-          'Last throw: 24.7 m'
+          'Last throw: 28.1 m'
         )
 
         await user.click(screen.getByRole('button', { name: 'Try again' }))
 
-        expect(await screen.findByText(/rank 6: 33\.5 m/i)).toBeInTheDocument()
+        expect(await screen.findByText(/rank 6: 40\.0 m/i)).toBeInTheDocument()
         expect(screen.queryByText(notice)).toBeNull()
         expect(api.submissions()).toHaveLength(2)
       }
@@ -427,9 +431,9 @@ describe('Leaderboard submission', () => {
 
 describe('An unsubmitted personal best on load', () => {
   const BEST = {
-    distance: 33.5,
+    distance: 40,
     design: DEFAULT_DESIGN,
-    throw: { angle: 12.5, power: 80 },
+    throw: { angle: 12.5, power: 80, releaseHeight: 100 },
   }
 
   /** Stores a personal best as an earlier visit left it. */
@@ -453,7 +457,7 @@ describe('An unsubmitted personal best on load', () => {
 
   const ACCEPTED: Reply = {
     status: 200,
-    body: { distance: 33.5, newBest: true, rank: 4 },
+    body: { distance: 40, newBest: true, rank: 4 },
   }
 
   beforeEach(() => {
@@ -476,7 +480,7 @@ describe('An unsubmitted personal best on load', () => {
 
     render(<App />)
 
-    expect(await screen.findByText(/rank 4: 33\.5 m/i)).toBeInTheDocument()
+    expect(await screen.findByText(/rank 4: 40\.0 m/i)).toBeInTheDocument()
     expect(api.submissions().map(({ body }) => body)).toMatchObject([
       {
         displayName: 'Ace Pilot',
@@ -484,6 +488,19 @@ describe('An unsubmitted personal best on load', () => {
         throw: BEST.throw,
         simulationVersion: SIMULATION_VERSION,
       },
+    ])
+  })
+
+  it('is thrown from the shoulder when saved before release height existed', async () => {
+    storeName()
+    storeBest({ throw: { angle: 12.5, power: 80 } })
+    const api = mockApi({ [SUBMIT]: [ACCEPTED] })
+
+    render(<App />)
+
+    await screen.findByText(/rank 4/i)
+    expect(api.submissions().map(({ body }) => body)).toMatchObject([
+      { throw: { angle: 12.5, power: 80, releaseHeight: 140 } },
     ])
   })
 
@@ -495,7 +512,7 @@ describe('An unsubmitted personal best on load', () => {
       [STANDING]: [
         {
           status: 200,
-          body: { rank: 4, distance: 33.5, displayName: 'Ace Pilot' },
+          body: { rank: 4, distance: 40, displayName: 'Ace Pilot' },
         },
       ],
     })
@@ -504,7 +521,7 @@ describe('An unsubmitted personal best on load', () => {
 
     reload()
 
-    expect(await screen.findByText(/rank 4: 33\.5 m/i)).toBeInTheDocument()
+    expect(await screen.findByText(/rank 4: 40\.0 m/i)).toBeInTheDocument()
     expect(api.submissions()).toHaveLength(1)
   })
 
@@ -521,7 +538,7 @@ describe('An unsubmitted personal best on load', () => {
 
     await chooseName(user, 'Ace Pilot')
 
-    expect(await screen.findByText(/rank 4: 33\.5 m/i)).toBeInTheDocument()
+    expect(await screen.findByText(/rank 4: 40\.0 m/i)).toBeInTheDocument()
     expect(api.submissions().map(({ body }) => body)).toMatchObject([
       { displayName: 'Ace Pilot', throw: BEST.throw },
     ])
@@ -555,7 +572,7 @@ describe('An unsubmitted personal best on load', () => {
 
     reload()
 
-    expect(await screen.findByText(/rank 4: 33\.5 m/i)).toBeInTheDocument()
+    expect(await screen.findByText(/rank 4: 40\.0 m/i)).toBeInTheDocument()
     expect(api.submissions()).toHaveLength(2)
   })
 
@@ -605,7 +622,7 @@ describe('An unsubmitted personal best on load', () => {
     const api = mockApi({
       [SUBMIT]: [
         'offline',
-        { status: 200, body: { distance: 33.5, newBest: true, rank: 3 } },
+        { status: 200, body: { distance: 40, newBest: true, rank: 3 } },
       ],
     })
     const user = userEvent.setup()
@@ -613,7 +630,7 @@ describe('An unsubmitted personal best on load', () => {
     await screen.findByText(/can’t be reached/)
 
     await throwFor(user, 500)
-    await screen.findByText(/rank 3: 33\.5 m/i)
+    await screen.findByText(/rank 3: 40\.0 m/i)
     reload()
     await settle()
 

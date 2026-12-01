@@ -4,6 +4,7 @@ import {
   simulateFlight,
   type Design,
   type Flight,
+  type FlightSample,
   type Throw,
 } from '@akli-dev/paper-plane'
 
@@ -21,7 +22,7 @@ const defaultDesign: Design = {
   wingtipFold: 0,
 }
 
-const goodThrow: Throw = { angle: 5, power: 50 }
+const goodThrow: Throw = { angle: 5, power: 50, releaseHeight: 140 }
 
 const fly = (design: Design, thrown: Throw = goodThrow): Flight =>
   simulateFlight(design, thrown, CALM_CONDITIONS)
@@ -68,7 +69,11 @@ describe('simulateFlight', () => {
 
     const first = path[0]
     const last = path.at(-1)
-    expect(first).toMatchObject({ t: 0, x: 0, y: CALM_CONDITIONS.launchHeight })
+    expect(first).toMatchObject({
+      t: 0,
+      x: 0,
+      y: CALM_CONDITIONS.launchHeight + 1.4,
+    })
     expect(last?.y).toBe(0)
     expect(last?.x).toBe(distance)
     expect(distance).toBeGreaterThan(0)
@@ -159,18 +164,49 @@ describe('simulateFlight', () => {
     const heavy: Design = { ...defaultDesign, noseFolds: 4, elevatorBend: 9 }
 
     it('makes an over-hard throw stall a light plane', () => {
-      const firm = fly(light, { angle: 5, power: 70 })
-      const overHard = fly(light, { angle: 5, power: 100 })
+      const firm = fly(light, { angle: 5, power: 70, releaseHeight: 140 })
+      const overHard = fly(light, { angle: 5, power: 100, releaseHeight: 140 })
 
       expect(Math.max(...pitchesOf(overHard))).toBeGreaterThan(90)
       expect(overHard.distance).toBeLessThan(firm.distance * 0.75)
     })
 
     it('lets a heavy plane carry a full-power throw further', () => {
-      const firm = fly(heavy, { angle: 5, power: 70 })
-      const full = fly(heavy, { angle: 5, power: 100 })
+      const firm = fly(heavy, { angle: 5, power: 70, releaseHeight: 140 })
+      const full = fly(heavy, { angle: 5, power: 100, releaseHeight: 140 })
 
       expect(full.distance).toBeGreaterThan(firm.distance)
+    })
+  })
+
+  describe('release height', () => {
+    const at = (releaseHeight: number): Flight =>
+      fly(defaultDesign, { ...goodThrow, releaseHeight })
+
+    /** Metres per second the plane leaves the hand at, from the first step. */
+    const releaseSpeed = (flight: Flight): number => {
+      const [start, next] = flight.path as [FlightSample, FlightSample]
+      return Math.hypot(next.x - start.x, next.y - start.y) / next.t
+    }
+
+    it('lets go of the plane that many centimetres above the hill-top', () => {
+      expect(at(50).path[0]?.y).toBe(CALM_CONDITIONS.launchHeight + 0.5)
+      expect(at(220).path[0]?.y).toBe(CALM_CONDITIONS.launchHeight + 2.2)
+    })
+
+    it('flies the same design and throw a different distance from each height', () => {
+      const distances = [50, 100, 140, 180, 220].map((h) => at(h).distance)
+
+      expect(new Set(distances).size).toBe(distances.length)
+    })
+
+    it('throws fastest from the shoulder, slower crouched or overhead', () => {
+      const shoulder = releaseSpeed(at(140))
+
+      expect(releaseSpeed(at(100))).toBeLessThan(shoulder)
+      expect(releaseSpeed(at(50))).toBeLessThan(releaseSpeed(at(100)))
+      expect(releaseSpeed(at(180))).toBeLessThan(shoulder)
+      expect(releaseSpeed(at(220))).toBeLessThan(releaseSpeed(at(180)))
     })
   })
 })

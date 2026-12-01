@@ -3,7 +3,7 @@
  * changes, so the server can reject submissions simulated under different
  * physics and rescore stored entries.
  */
-export const SIMULATION_VERSION = 1
+export const SIMULATION_VERSION = 2
 
 export { CALM_CONDITIONS, simulateFlight } from './simulate-flight.js'
 export { deriveSilhouette } from './silhouette.js'
@@ -14,6 +14,11 @@ export type {
   DesignValidation,
   PaperUsage,
 } from './validate-design.js'
+export {
+  isValidThrow,
+  SHOULDER_HEIGHT,
+  THROW_RANGES,
+} from './validate-throw.js'
 export type {
   Conditions,
   Design,

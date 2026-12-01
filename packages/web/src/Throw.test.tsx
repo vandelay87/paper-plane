@@ -1,8 +1,10 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CALM_CONDITIONS, simulateFlight } from '@akli-dev/paper-plane'
 import { mockSystemTheme } from '../tests/setup'
 import App from './App'
+import { DEFAULT_DESIGN } from './game/default-design'
 
 // Flights play back in real time, so these tests drive a fake clock: holding
 // Space for a number of milliseconds sets the power, and advancing the clock
@@ -28,6 +30,16 @@ const watchUntilLanded = () => {
   act(() => vi.advanceTimersByTime(15_000))
 }
 
+/** What the status says after a half-power throw at the default 10° aim. */
+const halfPowerFrom = (releaseHeight: number): string => {
+  const { distance } = simulateFlight(
+    DEFAULT_DESIGN,
+    { angle: 10, power: 50, releaseHeight },
+    CALM_CONDITIONS
+  )
+  return `Last throw: ${distance.toFixed(1)} m`
+}
+
 describe('Keyboard throw', () => {
   beforeEach(() => {
     mockSystemTheme(false)
@@ -51,7 +63,7 @@ describe('Keyboard throw', () => {
 
     watchUntilLanded()
 
-    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 33.5 m')
+    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 40.0 m')
   })
 
   it('aims lower with the arrow keys', async () => {
@@ -63,7 +75,7 @@ describe('Keyboard throw', () => {
     await holdSpace(user, 500)
     watchUntilLanded()
 
-    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 34.3 m')
+    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 40.6 m')
   })
 
   it('aims higher with the arrow keys', async () => {
@@ -75,7 +87,55 @@ describe('Keyboard throw', () => {
     await holdSpace(user, 500)
     watchUntilLanded()
 
-    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 32.5 m')
+    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 39.1 m')
+  })
+
+  it('throws from the shoulder until the hand is moved', async () => {
+    const { user, game } = setup()
+    game.focus()
+
+    await holdSpace(user, 500)
+    watchUntilLanded()
+
+    expect(screen.getByRole('status')).toHaveTextContent(halfPowerFrom(140))
+  })
+
+  it('raises the hand with W', async () => {
+    const { user, game } = setup()
+    game.focus()
+
+    // Four presses up from the shoulder is 40 cm higher.
+    await user.keyboard('wwww')
+    await holdSpace(user, 500)
+    watchUntilLanded()
+
+    expect(screen.getByRole('status')).toHaveTextContent(halfPowerFrom(180))
+  })
+
+  it('lowers the hand with S', async () => {
+    const { user, game } = setup()
+    game.focus()
+
+    await user.keyboard('sss')
+    await holdSpace(user, 500)
+    watchUntilLanded()
+
+    expect(screen.getByRole('status')).toHaveTextContent(halfPowerFrom(110))
+  })
+
+  it('keeps the hand within its reach', async () => {
+    const { user, game } = setup()
+    game.focus()
+
+    await user.keyboard('{w>20/}')
+    await holdSpace(user, 500)
+    watchUntilLanded()
+    expect(screen.getByRole('status')).toHaveTextContent(halfPowerFrom(220))
+
+    await user.keyboard('{s>30/}')
+    await holdSpace(user, 500)
+    watchUntilLanded()
+    expect(screen.getByRole('status')).toHaveTextContent(halfPowerFrom(50))
   })
 
   it('winds the power meter up and back down while Space is held', async () => {
@@ -85,12 +145,12 @@ describe('Keyboard throw', () => {
     // A quarter second is a quarter power.
     await holdSpace(user, 250)
     watchUntilLanded()
-    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 24.7 m')
+    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 28.1 m')
 
     // Past full power the meter falls again: 1.5 s is back to half power.
     await holdSpace(user, 1500)
     watchUntilLanded()
-    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 33.5 m')
+    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 40.0 m')
   })
 
   it('lets the player throw again before the last plane lands', async () => {
@@ -102,17 +162,17 @@ describe('Keyboard throw', () => {
     await holdSpace(user, 500)
     watchUntilLanded()
 
-    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 33.5 m')
+    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 40.0 m')
   })
 
-  it('never shows the exact angle or power', async () => {
+  it('never shows the exact angle, power or height', async () => {
     const { user, game } = setup()
     game.focus()
 
-    await user.keyboard('{ArrowUp>3/}[Space>]')
+    await user.keyboard('{ArrowUp>3/}ww[Space>]')
     act(() => vi.advanceTimersByTime(400))
 
-    expect(document.body).not.toHaveTextContent(/°|%|degrees|power:/i)
+    expect(document.body).not.toHaveTextContent(/°|%|degrees|power:|cm\b/i)
     expect(document.querySelector('[aria-valuenow]')).toBeNull()
 
     await user.keyboard('[/Space]')

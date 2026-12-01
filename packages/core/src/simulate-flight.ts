@@ -7,6 +7,7 @@ import type {
   FlightSample,
   Throw,
 } from './types.js'
+import { SHOULDER_HEIGHT, THROW_RANGES } from './validate-throw.js'
 
 /** v1's only conditions: no wind, launched from the hill-top. */
 export const CALM_CONDITIONS: Conditions = { wind: 0, launchHeight: 8 }
@@ -26,8 +27,23 @@ const MAX_STEPS = 120 * STEP_RATE
 const GRAVITY = 9.81
 /** Air density, kg/m³, lowered so paper flies at a watchable speed. */
 const AIR_DENSITY = 0.2
-/** Throw speed at 100% power, m/s. */
+/** Throw speed at 100% power from the shoulder, m/s. */
 const MAX_THROW_SPEED = 12
+const [LOWEST_RELEASE, HIGHEST_RELEASE] = THROW_RANGES.releaseHeight
+/** The share of the throw speed lost at the edges of the reach. */
+const REACH_SPEED_LOSS = 0.3
+
+/**
+ * The share of the throw speed a release height keeps: all of it at the
+ * shoulder, falling off smoothly to 70% at either end of the reach.
+ */
+const reachFactor = (releaseHeight: number): number => {
+  const offset =
+    releaseHeight < SHOULDER_HEIGHT
+      ? (SHOULDER_HEIGHT - releaseHeight) / (SHOULDER_HEIGHT - LOWEST_RELEASE)
+      : (releaseHeight - SHOULDER_HEIGHT) / (HIGHEST_RELEASE - SHOULDER_HEIGHT)
+  return 1 - REACH_SPEED_LOSS * offset * offset
+}
 
 /** Stall angle of a very high aspect ratio wing. */
 const BASE_STALL_ANGLE = toRadians(10)
@@ -85,7 +101,8 @@ const liftCoefficient = (aero: Aerodynamics, alpha: number): number => {
 }
 
 /**
- * Simulates a design thrown from the hill-top until it touches the ground.
+ * Simulates a design thrown from the hill-top, released at the throw's
+ * release height above it, until it touches the ground.
  * The flight's distance is how far downrange it lands, and never negative.
  */
 export const simulateFlight = (
@@ -100,9 +117,10 @@ export const simulateFlight = (
   const elevatorMoment = ELEVATOR_MOMENT_PER_DEGREE * design.elevatorBend
 
   const angle = toRadians(thrown.angle)
-  const speed = (thrown.power / 100) * MAX_THROW_SPEED
+  const speed =
+    (thrown.power / 100) * MAX_THROW_SPEED * reachFactor(thrown.releaseHeight)
   let x = 0
-  let y = conditions.launchHeight
+  let y = conditions.launchHeight + thrown.releaseHeight / 100
   let vx = speed * cos(angle)
   let vy = speed * sin(angle)
   let pitch = angle

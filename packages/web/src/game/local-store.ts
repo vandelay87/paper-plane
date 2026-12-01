@@ -1,4 +1,9 @@
-import { validateDesign, type Design, type Throw } from '@akli-dev/paper-plane'
+import {
+  SHOULDER_HEIGHT,
+  validateDesign,
+  type Design,
+  type Throw,
+} from '@akli-dev/paper-plane'
 
 // Everything the game remembers between visits lives in localStorage. Stored
 // values may be missing, hand-edited or written by an older version of the
@@ -99,11 +104,13 @@ export type PersonalBest = {
   throw: Throw
 }
 
+// A throw saved before release height existed was thrown from the shoulder.
 const isThrow = (value: unknown): value is Throw =>
   isRecord(value) &&
   typeof value.angle === 'number' &&
   Number.isFinite(value.angle) &&
-  isInteger(value.power)
+  isInteger(value.power) &&
+  (value.releaseHeight === undefined || isInteger(value.releaseHeight))
 
 // Only a design that can fly can have flown a personal best.
 const isPersonalBest = (value: unknown): value is PersonalBest =>
@@ -125,12 +132,19 @@ export type SubmissionState = (typeof SUBMISSION_STATES)[number]
 const isSubmissionState = (value: unknown): value is SubmissionState =>
   SUBMISSION_STATES.some((state) => state === value)
 
-/** The personal best alone, without what is stored alongside it. */
+/**
+ * The personal best alone, without what is stored alongside it, and with a
+ * release height even if it was saved before throws had one.
+ */
 const withoutSubmission = ({
   distance,
   design,
-  throw: thrown,
-}: PersonalBest): PersonalBest => ({ distance, design, throw: thrown })
+  throw: { angle, power, releaseHeight = SHOULDER_HEIGHT },
+}: PersonalBest): PersonalBest => ({
+  distance,
+  design,
+  throw: { angle, power, releaseHeight },
+})
 
 /** The stored personal best, or null if the player has none. */
 export const loadPersonalBest = (): PersonalBest | null => {

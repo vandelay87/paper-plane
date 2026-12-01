@@ -162,13 +162,13 @@ describe('Wing outline editor', () => {
     expect(screen.getByRole('alert')).toBeEmptyDOMElement()
     expect(flyIt()).toBeEnabled()
     await flyAtHalfPower(user)
-    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 33.5 m')
+    expect(screen.getByRole('status')).toHaveTextContent('Last throw: 40.0 m')
   })
 
   it('throws the edited design', async () => {
     const { user } = setup()
 
-    // A wider wing flies differently from the default plane's 33.5 m.
+    // A wider wing flies differently from the default plane's 40.0 m.
     wingPoint(2).focus()
     await user.keyboard('{Shift>}{ArrowRight}{/Shift}')
     wingPoint(3).focus()
@@ -176,7 +176,7 @@ describe('Wing outline editor', () => {
     await flyAtHalfPower(user)
 
     expect(screen.getByRole('status')).toHaveTextContent(/last throw/i)
-    expect(screen.getByRole('status')).not.toHaveTextContent('33.5 m')
+    expect(screen.getByRole('status')).not.toHaveTextContent('40.0 m')
   })
 
   it('drags a point, snapping it to whole millimetres', () => {

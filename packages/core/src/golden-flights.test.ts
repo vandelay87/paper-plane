@@ -90,73 +90,85 @@ const inputs: GoldenInput[] = [
     'default swept wing, gentle throw',
     sweptWing,
     { noseFolds: 3, elevatorBend: 6, wingtipFold: 0 },
-    { angle: 5, power: 50 }
+    { angle: 5, power: 50, releaseHeight: 140 }
   ),
   golden(
     'nose-heavy dive',
     sweptWing,
     { noseFolds: 4, elevatorBend: 0, wingtipFold: 0 },
-    { angle: 5, power: 50 }
+    { angle: 5, power: 50, releaseHeight: 140 }
   ),
   golden(
     'tail-heavy loop',
     sweptWing,
     { noseFolds: 0, elevatorBend: 6, wingtipFold: 0 },
-    { angle: 5, power: 50 }
+    { angle: 5, power: 50, releaseHeight: 140 }
   ),
   golden(
     'long thin rectangle, small wingtip fold',
     rectangle(100, 60),
     { noseFolds: 2, elevatorBend: 7, wingtipFold: 4 },
-    { angle: 5, power: 70 }
+    { angle: 5, power: 70, releaseHeight: 140 }
   ),
   golden(
     'light rectangle stalled by a full-power throw',
     rectangle(100, 60),
     { noseFolds: 2, elevatorBend: 7, wingtipFold: 0 },
-    { angle: 5, power: 100 }
+    { angle: 5, power: 100, releaseHeight: 140 }
   ),
   golden(
     'short wide rectangle, down-elevator',
     rectangle(60, 100),
     { noseFolds: 1, elevatorBend: -4, wingtipFold: 0 },
-    { angle: 10, power: 60 }
+    { angle: 10, power: 60, releaseHeight: 140 }
   ),
   golden(
     'dart thrown hard and steep',
     dart,
     { noseFolds: 4, elevatorBend: 9, wingtipFold: 10 },
-    { angle: 30.5, power: 100 }
+    { angle: 30.5, power: 100, releaseHeight: 140 }
   ),
   golden(
     'delta with full wingtip folds',
     delta,
     { noseFolds: 2, elevatorBend: 3, wingtipFold: 20 },
-    { angle: 0, power: 40 }
+    { angle: 0, power: 40, releaseHeight: 140 }
   ),
   golden(
     'forward-swept wing, full down-elevator',
     forwardSwept,
     { noseFolds: 1, elevatorBend: -10, wingtipFold: 2 },
-    { angle: 15, power: 55 }
+    { angle: 15, power: 55, releaseHeight: 140 }
   ),
   golden(
     'notched wing, full up-elevator',
     notched,
     { noseFolds: 3, elevatorBend: 10, wingtipFold: 6 },
-    { angle: 2.5, power: 65 }
+    { angle: 2.5, power: 65, releaseHeight: 140 }
   ),
   golden(
     'thrown downwards',
     sweptWing,
     { noseFolds: 3, elevatorBend: 6, wingtipFold: 0 },
-    { angle: -30, power: 80 }
+    { angle: -30, power: 80, releaseHeight: 140 }
   ),
   golden(
     'dropped with no power',
     sweptWing,
     { noseFolds: 3, elevatorBend: 6, wingtipFold: 0 },
-    { angle: 60, power: 0 }
+    { angle: 60, power: 0, releaseHeight: 140 }
+  ),
+  golden(
+    'default swept wing released from a crouch',
+    sweptWing,
+    { noseFolds: 3, elevatorBend: 6, wingtipFold: 0 },
+    { angle: 5, power: 50, releaseHeight: 50 }
+  ),
+  golden(
+    'default swept wing released overhead',
+    sweptWing,
+    { noseFolds: 3, elevatorBend: 6, wingtipFold: 0 },
+    { angle: 5, power: 50, releaseHeight: 220 }
   ),
 ]
 
