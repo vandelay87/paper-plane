@@ -70,7 +70,7 @@ The leaderboard server only accepts submissions made under its own pinned core v
 2. Bump the `@akli-dev/paper-plane` pin in [akli-infrastructure](https://github.com/vandelay87/akli-infrastructure) and deploy it. Deploying rescores every leaderboard entry under the new physics (see its README, "Paper Plane releases").
 3. Deploy the game.
 
-Between steps 2 and 3, players on the old game get "please reload" when they submit. Their personal best stays unsubmitted and is sent again on the next load.
+Between steps 2 and 3, players on the old game get "please reload" when they submit. Their personal best stays unsubmitted and is sent again on the next load. How the rescore works, and its limits, is in that README.
 
 ## License
 
