@@ -238,8 +238,9 @@ The public subdomain is `plane.akli.dev`. Everything else uses `paper-plane`: th
 
 ### Local persistence (web)
 
-- `localStorage` holds the player ID, the display name, the current design (saved automatically), the personal-best design, the personal-best distance, and whether the personal best has been submitted.
+- `localStorage` holds the player ID, the display name, the current design (saved automatically), the personal-best design, the personal-best distance, and the personal best's submission state: unsubmitted, submitted or refused.
 - An unsubmitted personal best (its submission failed, was put off, or predates the leaderboard) is submitted on the next load.
+- A refused personal best (the leaderboard turned it down for good, such as a 4xx other than an invalid name) is never submitted again; a new personal best replaces it.
 
 ## Testing Decisions
 
