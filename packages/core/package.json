@@ -1,6 +1,6 @@
 {
   "name": "@akli-dev/paper-plane",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Deterministic paper plane flight simulation, design validation and shared types for Paper Plane (plane.akli.dev)",
   "type": "module",
   "license": "MIT",
