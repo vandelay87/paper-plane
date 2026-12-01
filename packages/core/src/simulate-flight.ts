@@ -35,7 +35,8 @@ const REACH_SPEED_LOSS = 0.3
 
 /**
  * The share of the throw speed a release height keeps: all of it at the
- * shoulder, falling off smoothly to 70% at either end of the reach.
+ * shoulder, falling off smoothly by REACH_SPEED_LOSS at either end of the
+ * reach.
  */
 const reachFactor = (releaseHeight: number): number => {
   const offset =

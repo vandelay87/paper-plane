@@ -185,7 +185,7 @@ The public subdomain is `plane.akli.dev`. Everything else uses `paper-plane`: th
   - The gesture is press, then a pull-back wind-up past a minimum distance (shorter gestures are not a throw), then a forward flick, then release.
   - Velocity is computed from event timestamps over roughly the last 60 ms before release, using coalesced events and a best-fit line rather than the last two samples. This makes the result independent of input sample rate and display refresh rate.
   - Power is capped so a firm flick reaches 100% on any device.
-  - During the wind-up the hand follows the pointer's vertical movement from the press, at the on-screen world scale, clamped to its 50–220 cm reach. The release height is the hand's height when the flick window starts, so the flick's own direction never moves it. Between throws the hand rests where it last let go, at shoulder height (140 cm) to begin with.
+  - During the wind-up the hand follows the pointer's vertical movement from the press, at the on-screen world scale, clamped to its 50–220 cm reach. The release height is the hand's height when the flick begins (where the pointer last turned forward), so the flick's own direction never moves it. Between throws the hand rests where it last let go, at shoulder height (140 cm) to begin with.
   - Flick-to-throw is a pure function from timestamped samples to a rounded throw, or "not a throw".
 - **Keyboard**: the arrow keys aim, W and S raise and lower the hand, and holding Space charges a power meter. Releasing throws.
 - **Display**: exact values are never displayed. A thrower stands on the hill-top, shoulder at 140 cm, holding the plane in their hand at the release height.

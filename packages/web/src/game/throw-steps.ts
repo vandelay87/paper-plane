@@ -19,11 +19,11 @@ export const clamp = (value: number, min: number, max: number): number =>
 export const toThrowAngle = (angle: number): number =>
   clamp(Math.round(angle * 2) / 2, MIN_ANGLE, MAX_ANGLE)
 
-/** Rounds a hand height to whole centimetres and clamps it to the reach. */
+/** Rounds a release height to whole centimetres and clamps it to the reach. */
 export const toReleaseHeight = (height: number): number =>
   clamp(Math.round(height), LOWEST_RELEASE, HIGHEST_RELEASE)
 
-/** Rounds an aim, power and hand height to a Throw's steps and ranges. */
+/** Rounds an aim, power and release height to a Throw's steps and ranges. */
 export const toThrow = (
   angle: number,
   power: number,

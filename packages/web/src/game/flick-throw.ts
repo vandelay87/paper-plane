@@ -67,9 +67,15 @@ const measure = (samples: PointerSample[]): FlickMeasurement => {
     if (p.t < windowStart) windUp = Math.max(windUp, press.x - p.x)
   }
   // The flick begins where the pointer last turned forward, so the hand stays
-  // where the pull-back left it however the flick itself moves.
+  // where the pull-back left it however the flick itself moves. A sample at
+  // the same spot as the one before it, such as a release reported where the
+  // pointer last moved, is no turn.
   let flickStart = samples.length - 1
-  while (flickStart > 0 && samples[flickStart - 1].x < samples[flickStart].x) {
+  while (flickStart > 0) {
+    const before = samples[flickStart - 1]
+    const after = samples[flickStart]
+    const samePlace = before.x === after.x && before.y === after.y
+    if (before.x >= after.x && !samePlace) break
     flickStart--
   }
   const lift = press.y - samples[flickStart].y

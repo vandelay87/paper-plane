@@ -185,6 +185,15 @@ describe('flickToThrow', () => {
       expect(down?.releaseHeight).toBe(170)
     })
 
+    it('ignores a release reported where the pointer last moved', () => {
+      // Browsers usually report the release at the last move's position.
+      const flick = sampleAt(120, { lift: 30, direction: 40 })
+      const last = flick[flick.length - 1]
+      const released = [...flick, { ...last, t: last.t + 4 }]
+
+      expect(flickToThrow(released, shoulder)?.releaseHeight).toBe(170)
+    })
+
     it('shows the hand following the pointer while winding up', () => {
       // Halfway through the pull-back, the pointer is 20 px up.
       const halfway = sampleAt(100, { lift: 40 }).filter((p) => p.t <= 150)
