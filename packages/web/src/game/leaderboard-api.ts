@@ -19,6 +19,8 @@ export type LeaderboardFailure =
   | { kind: 'version-mismatch' }
   /** The display name broke a rule; the message says which. */
   | { kind: 'invalid-name'; message: string }
+  /** The page asked for no longer exists: start again from the top. */
+  | { kind: 'invalid-cursor' }
   /** The player has no personal best on the leaderboard yet. */
   | { kind: 'no-personal-best' }
   /** Too many requests: try again in a while. */
@@ -46,6 +48,7 @@ const failureFrom = (status: number, body: unknown): LeaderboardFailure => {
           : 'That name cannot be used.',
     }
   }
+  if (error === 'invalid-cursor') return { kind: 'invalid-cursor' }
   if (status === 404 && error === 'no-entry')
     return { kind: 'no-personal-best' }
   if (status === 429) return { kind: 'rate-limited' }

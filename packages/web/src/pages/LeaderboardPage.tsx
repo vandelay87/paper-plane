@@ -1,7 +1,10 @@
 import { Button, Typography } from '@akli-dev/ui'
 import type { FC } from 'react'
 import type { Entry } from '../game/leaderboard-api'
-import { useBoard, type BoardProblem } from '../game/use-board'
+import {
+  useLeaderboardEntries,
+  type LeaderboardProblem,
+} from '../game/use-leaderboard-entries'
 import styles from './LeaderboardPage.module.css'
 import Page from './Page'
 import PlaneSilhouette from './PlaneSilhouette'
@@ -21,7 +24,7 @@ const Columns: FC = () => (
   </thead>
 )
 
-const EntryRow: FC<{ entry: Entry; own: boolean }> = ({ entry, own }) => (
+const ShownEntry: FC<{ entry: Entry; own: boolean }> = ({ entry, own }) => (
   <tr
     className={own ? styles.own : undefined}
     aria-current={own ? 'true' : undefined}
@@ -45,7 +48,7 @@ const EntryRow: FC<{ entry: Entry; own: boolean }> = ({ entry, own }) => (
 /** What the status line says, announced as it changes. */
 const statusFor = (
   entries: Entry[] | null,
-  problem: BoardProblem | null
+  problem: LeaderboardProblem | null
 ): string => {
   if (problem !== null) return 'The leaderboard can’t be reached right now.'
   if (entries === null) return 'Loading the leaderboard…'
@@ -59,27 +62,38 @@ const statusFor = (
 const LeaderboardPage: FC<Props> = ({ playerId }) => {
   const {
     entries,
-    ownEntryId,
+    playerEntryId,
     pinned,
     hasMore,
     loadingMore,
     problem,
     retry,
     showMore,
-  } = useBoard(playerId)
+  } = useLeaderboardEntries(playerId)
   return (
     <Page heading="Leaderboard">
       {entries !== null && entries.length > 0 && (
-        <table className={styles.board} aria-label="Leaderboard">
+        <table className={styles.leaderboard} aria-label="Leaderboard">
           <Columns />
           <tbody>
             {entries.map((entry) => (
-              <EntryRow
+              <ShownEntry
                 key={entry.entryId}
                 entry={entry}
-                own={entry.entryId === ownEntryId}
+                own={entry.entryId === playerEntryId}
               />
             ))}
+          </tbody>
+        </table>
+      )}
+      {pinned !== null && (
+        <table
+          className={`${styles.leaderboard} ${styles.pinned}`}
+          aria-label="Your entry"
+        >
+          <Columns />
+          <tbody>
+            <ShownEntry entry={pinned} own />
           </tbody>
         </table>
       )}
@@ -92,31 +106,15 @@ const LeaderboardPage: FC<Props> = ({ playerId }) => {
       <p role="status" className={styles.status}>
         {statusFor(entries, problem)}
       </p>
-      {problem === 'board' && (
-        <Button variant="outline" className={styles.more} onClick={retry}>
+      {problem === 'top' && (
+        <Button variant="outline" className={styles.action} onClick={retry}>
           Try again
         </Button>
       )}
       {hasMore && (
-        <Button
-          variant="outline"
-          className={styles.more}
-          disabled={loadingMore}
-          onClick={showMore}
-        >
+        <Button variant="outline" className={styles.action} onClick={showMore}>
           {loadingMore ? 'Loading…' : 'Show more'}
         </Button>
-      )}
-      {pinned !== null && (
-        <table
-          className={`${styles.board} ${styles.pinned}`}
-          aria-label="Your entry"
-        >
-          <Columns />
-          <tbody>
-            <EntryRow entry={pinned} own />
-          </tbody>
-        </table>
       )}
     </Page>
   )

@@ -69,7 +69,7 @@ const mockApi = ({
   return { listCalls }
 }
 
-/** The board's entry rows, top first, without the header row. */
+/** The leaderboard's entries, top first, without the header row. */
 const rows = () =>
   within(screen.getByRole('table', { name: /leaderboard/i }))
     .getAllByRole('row')
@@ -148,7 +148,7 @@ describe('Leaderboard page', () => {
     expect(within(pinned).getByText(/ace pilot/i)).toBeInTheDocument()
     await expectNoA11yViolations(container)
 
-    // Once the board reaches it, the entry is marked where it stands instead.
+    // Once the leaderboard reaches it, the entry is marked where it stands instead.
     await user.click(screen.getByRole('button', { name: /show more/i }))
     await screen.findByText('Pilot 20')
     expect(
@@ -181,7 +181,7 @@ describe('Leaderboard page', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('says it is loading until the board arrives', async () => {
+  it('says it is loading until the leaderboard arrives', async () => {
     let answer: (reply: Answer) => void = () => {}
     mockApi({
       pages: { '': [new Promise<Answer>((resolve) => (answer = resolve))] },
@@ -195,7 +195,7 @@ describe('Leaderboard page', () => {
     expect(screen.getByRole('status')).not.toHaveTextContent(/loading/i)
   })
 
-  it('says when nobody is on the board yet', async () => {
+  it('says when nobody is on the leaderboard yet', async () => {
     mockApi({ pages: { '': [{ status: 200, body: { entries: [] } }] } })
     const { container } = render(<App />)
 
@@ -206,7 +206,7 @@ describe('Leaderboard page', () => {
     await expectNoA11yViolations(container)
   })
 
-  it('offers to try again when the board can’t be reached, leaving Fly playable', async () => {
+  it('offers to try again when the leaderboard can’t be reached, leaving Fly playable', async () => {
     const api = mockApi({
       pages: {
         '': ['offline', { status: 200, body: { entries: page(1, 2) } }],

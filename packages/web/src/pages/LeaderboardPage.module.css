@@ -1,18 +1,18 @@
-.board {
+.leaderboard {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 
-.board th,
-.board td {
+.leaderboard th,
+.leaderboard td {
   padding: var(--space-2, 0.5rem);
   border-bottom: var(--border-width, 1px) solid var(--color-border);
   text-align: start;
   vertical-align: middle;
 }
 
-.board .distance {
+.leaderboard .distance {
   text-align: end;
 }
 
@@ -23,7 +23,7 @@
   aspect-ratio: 210 / 297;
 }
 
-.more {
+.action {
   align-self: center;
 }
 
@@ -41,7 +41,7 @@
   font-weight: 400;
 }
 
-/* Below the board, so it stays put as more entries load above it. */
+/* Right below the leaderboard, so the player can always find themselves. */
 .pinned {
   border: var(--border-width, 1px) solid var(--color-border-strong);
   border-radius: var(--radius-lg, 12px);
