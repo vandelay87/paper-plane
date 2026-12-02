@@ -348,5 +348,6 @@ Each ticket is a vertical slice that ends in something verifiable. They are trac
 | 23  | [Watch a replay of any leaderboard entry](https://github.com/vandelay87/paper-plane/issues/15)                                                                                                                               | paper-plane                      | 21, 22     |
 | 24  | [Add Paper Plane card to the Apps page](https://github.com/vandelay87/personal-website/issues/495)                                                                                                                           | personal-website                 | 12, 23     |
 | 25  | [Favicons for plane.akli.dev](https://github.com/vandelay87/paper-plane/issues/44)                                                                                                                                           | paper-plane                      | 12         |
+| 26  | [Display name and personal best in one row above the throw area](https://github.com/vandelay87/paper-plane/issues/51)                                                                                                        | paper-plane                      | 19         |
 
 Release order once the backend exists: publish core, then deploy akli-infrastructure with the bumped pin (rescoring runs), then deploy the game.
