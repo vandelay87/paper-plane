@@ -128,7 +128,7 @@ describe('Fly page', () => {
     await user.click(screen.getByRole('link', { name: 'Fly' }))
 
     expect(screen.getByText(/personal best/i)).toHaveTextContent(
-      'Personal best: 40.0 m'
+      'Personal best 40.0 m'
     )
   })
 
@@ -170,7 +170,7 @@ describe('Fly page', () => {
       render(<App />)
 
       expect(screen.getByText(/personal best/i)).toHaveTextContent(
-        'Personal best: 40.0 m'
+        'Personal best 40.0 m'
       )
     })
 

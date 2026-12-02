@@ -170,7 +170,7 @@ describe('Personal best', () => {
   it('is shown before the first throw', () => {
     render(<App />)
 
-    expect(personalBest()).toHaveTextContent('No personal best yet')
+    expect(personalBest()).toHaveTextContent('Throw to set a personal best')
   })
 
   it('updates only when a throw beats it', async () => {
@@ -178,13 +178,13 @@ describe('Personal best', () => {
     render(<App />)
 
     await throwFor(user, 250)
-    expect(personalBest()).toHaveTextContent('Personal best: 28.1 m')
+    expect(personalBest()).toHaveTextContent('Personal best 28.1 m')
 
     await throwFor(user, 500)
-    expect(personalBest()).toHaveTextContent('Personal best: 40.0 m')
+    expect(personalBest()).toHaveTextContent('Personal best 40.0 m')
 
     await throwFor(user, 250)
-    expect(personalBest()).toHaveTextContent('Personal best: 40.0 m')
+    expect(personalBest()).toHaveTextContent('Personal best 40.0 m')
   })
 
   it('counts a flight cut short by throwing again', async () => {
@@ -201,7 +201,7 @@ describe('Personal best', () => {
     await throwFor(user, 250)
 
     expect(screen.getByRole('status')).toHaveTextContent('Last throw: 28.1 m')
-    expect(personalBest()).toHaveTextContent('Personal best: 40.0 m')
+    expect(personalBest()).toHaveTextContent('Personal best 40.0 m')
   })
 
   it('is kept across reloads', async () => {
@@ -211,7 +211,7 @@ describe('Personal best', () => {
 
     reload()
 
-    expect(personalBest()).toHaveTextContent('Personal best: 40.0 m')
+    expect(personalBest()).toHaveTextContent('Personal best 40.0 m')
   })
 
   it('cannot be loaded before there is one', () => {
@@ -264,6 +264,6 @@ describe('Personal best', () => {
 
     render(<App />)
 
-    expect(personalBest()).toHaveTextContent('No personal best yet')
+    expect(personalBest()).toHaveTextContent('Throw to set a personal best')
   })
 })

@@ -1,0 +1,51 @@
+/* Small and quiet: one line on desktop, wrapping on narrow screens. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 0.25rem);
+  font-size: var(--font-size-sm, 0.875rem);
+}
+
+.row,
+.form,
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+}
+
+.notice,
+.error {
+  margin: 0;
+}
+
+.field {
+  width: 10rem;
+}
+
+.error {
+  color: var(--color-danger, #b3261e);
+}
+
+/* Change name reads as a quiet text link, not a second call to action. */
+.link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Named for screen readers only. */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -63,6 +63,18 @@ const throwFor = async (
 }
 
 const nameField = () => screen.getByRole('textbox', { name: /display name/i })
+const nameFieldOrNull = () =>
+  screen.queryByRole('textbox', { name: /display name/i })
+
+/** Joins the leaderboard under this name. */
+const joinAs = async (
+  user: ReturnType<typeof userEvent.setup>,
+  name: string
+) => {
+  await user.clear(nameField())
+  await user.type(nameField(), name)
+  await user.click(screen.getByRole('button', { name: 'Join leaderboard' }))
+}
 
 const chooseName = async (
   user: ReturnType<typeof userEvent.setup>,
@@ -70,8 +82,140 @@ const chooseName = async (
 ) => {
   await user.clear(nameField())
   await user.type(nameField(), name)
-  await user.click(screen.getByRole('button', { name: /save name/i }))
+  await user.click(
+    screen.getByRole('button', { name: /^(join leaderboard|save)$/i })
+  )
 }
+
+describe('The name row', () => {
+  beforeEach(() => {
+    mockSystemTheme(false)
+    vi.useFakeTimers({
+      toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
+    })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  const row = () => screen.getByRole('region', { name: 'Leaderboard' })
+
+  it('invites a new player to join before their first throw', () => {
+    mockApi()
+    render(<App />)
+
+    expect(row()).toHaveTextContent(/throw to set a personal best/i)
+    expect(nameField()).toHaveValue('')
+    expect(
+      screen.getByRole('button', { name: 'Join leaderboard' })
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /not now/i })).toBeNull()
+  })
+
+  it('sits above the throw area', () => {
+    mockApi()
+    render(<App />)
+
+    const throwArea = screen.getByRole('application', { name: /throw/i })
+    expect(
+      row().compareDocumentPosition(throwArea) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('keeps a name chosen before the first throw, and submits the first best under it', async () => {
+    const api = mockApi({
+      [SUBMIT]: [
+        { status: 200, body: { distance: 40, newBest: true, rank: 12 } },
+      ],
+    })
+    const user = userEvent.setup()
+    render(<App />)
+
+    await joinAs(user, 'Akli')
+
+    expect(api.submissions()).toHaveLength(0)
+    expect(localStorage.getItem('paper-plane:display-name')).toBe('Akli')
+    expect(row()).toHaveTextContent(/playing as Akli/i)
+    expect(nameFieldOrNull()).toBeNull()
+
+    await throwFor(user, 500)
+
+    expect(await screen.findByText('#12 as Akli')).toBeInTheDocument()
+    expect(api.submissions().map(({ body }) => body)).toMatchObject([
+      { displayName: 'Akli' },
+    ])
+  })
+
+  it('invites a player with an unsubmitted best to join, with no way to dismiss it', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+    await throwFor(user, 500)
+
+    expect(row()).toHaveTextContent(/personal best 40\.0 m/i)
+    expect(nameField()).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Join leaderboard' })
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /not now|cancel/i })).toBeNull()
+  })
+
+  it('shows a named player’s best, rank and name, with Change name', async () => {
+    localStorage.setItem('paper-plane:display-name', 'Akli')
+    localStorage.setItem(
+      'paper-plane:best',
+      JSON.stringify({
+        distance: 23.4,
+        design: DEFAULT_DESIGN,
+        throw: { angle: 12.5, power: 80, releaseHeight: 100 },
+        submission: 'submitted',
+      })
+    )
+    mockApi({
+      [STANDING]: [
+        {
+          status: 200,
+          body: { rank: 12, distance: 23.4, displayName: 'Akli' },
+        },
+      ],
+    })
+    render(<App />)
+
+    expect(await screen.findByText('#12 as Akli')).toBeInTheDocument()
+    expect(row()).toHaveTextContent(/personal best 23\.4 m/i)
+    expect(
+      within(row()).getByRole('button', { name: 'Change name' })
+    ).toBeInTheDocument()
+    expect(nameFieldOrNull()).toBeNull()
+  })
+
+  it('renames inline with the name prefilled, and Cancel goes back', async () => {
+    localStorage.setItem('paper-plane:display-name', 'Akli')
+    mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Change name' }))
+
+    expect(nameField()).toHaveValue('Akli')
+    expect(
+      within(row()).getByRole('button', { name: 'Save' })
+    ).toBeInTheDocument()
+    await user.click(within(row()).getByRole('button', { name: 'Cancel' }))
+    expect(row()).toHaveTextContent(/as Akli/)
+    expect(nameFieldOrNull()).toBeNull()
+  })
+
+  it('has no accessibility violations while inviting a player to join', async () => {
+    mockApi()
+    const { container } = render(<App />)
+
+    await expectNoA11yViolations(container)
+  })
+})
 
 describe('Leaderboard submission', () => {
   beforeEach(() => {
@@ -86,7 +230,7 @@ describe('Leaderboard submission', () => {
     vi.unstubAllGlobals()
   })
 
-  it('asks for a display name on the first personal best, then submits it', async () => {
+  it('submits the first personal best once the player chooses a name', async () => {
     const api = mockApi({
       [SUBMIT]: [
         { status: 200, body: { distance: 40, newBest: true, rank: 4 } },
@@ -99,7 +243,7 @@ describe('Leaderboard submission', () => {
     expect(api.submissions()).toHaveLength(0)
     await chooseName(user, '  Ace Pilot ')
 
-    expect(await screen.findByText(/rank 4/i)).toBeInTheDocument()
+    expect(await screen.findByText(/#4 as/)).toBeInTheDocument()
     const [submission] = api.submissions()
     expect(submission!.body).toMatchObject({
       playerId: localStorage.getItem('paper-plane:player-id'),
@@ -112,7 +256,7 @@ describe('Leaderboard submission', () => {
       },
       simulationVersion: SIMULATION_VERSION,
     })
-    expect(screen.getByText(/40\.0 m on the leaderboard/i)).toBeInTheDocument()
+    expect(screen.getByText('#4 as Ace Pilot')).toBeInTheDocument()
     expect(localStorage.getItem('paper-plane:display-name')).toBe('Ace Pilot')
   })
 
@@ -134,12 +278,12 @@ describe('Leaderboard submission', () => {
     render(<App />)
 
     // A returning player's rank is shown before they throw.
-    expect(await screen.findByText(/rank 9/i)).toBeInTheDocument()
+    expect(await screen.findByText(/#9 as/)).toBeInTheDocument()
 
     await throwFor(user, 250)
-    expect(await screen.findByText(/rank 7: 28\.1 m/i)).toBeInTheDocument()
+    expect(await screen.findByText(/#7 as/)).toBeInTheDocument()
     await throwFor(user, 500)
-    expect(await screen.findByText(/rank 3: 40\.0 m/i)).toBeInTheDocument()
+    expect(await screen.findByText(/#3 as/)).toBeInTheDocument()
     // Not a personal best, so not submitted.
     await throwFor(user, 250)
 
@@ -180,7 +324,7 @@ describe('Leaderboard submission', () => {
 
     await chooseName(user, 'Alba')
 
-    expect(await screen.findByText(/rank 2/i)).toBeInTheDocument()
+    expect(await screen.findByText(/#2 as/)).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(api.submissions().map(({ body }) => body)).toMatchObject([
       { displayName: 'Al' },
@@ -277,7 +421,7 @@ describe('Leaderboard submission', () => {
     expect(
       within(alert).getByRole('button', { name: 'Reload' })
     ).toBeInTheDocument()
-    expect(screen.getByText(/^personal best:/i)).toHaveTextContent('40.0 m')
+    expect(screen.getByText(/^personal best/i)).toHaveTextContent('40.0 m')
   })
 
   describe('when the leaderboard cannot take the submission', () => {
@@ -310,7 +454,7 @@ describe('Leaderboard submission', () => {
 
         expect(await screen.findByText(notice)).toBeInTheDocument()
         expect(screen.queryByRole('alert')).toBeNull()
-        expect(screen.getByText(/^personal best:/i)).toHaveTextContent('40.0 m')
+        expect(screen.getByText(/^personal best/i)).toHaveTextContent('40.0 m')
         expect(
           JSON.parse(localStorage.getItem('paper-plane:best')!)
         ).toMatchObject({
@@ -325,7 +469,7 @@ describe('Leaderboard submission', () => {
 
         await user.click(screen.getByRole('button', { name: 'Try again' }))
 
-        expect(await screen.findByText(/rank 6: 40\.0 m/i)).toBeInTheDocument()
+        expect(await screen.findByText(/#6 as/)).toBeInTheDocument()
         expect(screen.queryByText(notice)).toBeNull()
         expect(api.submissions()).toHaveLength(2)
       }
@@ -367,7 +511,7 @@ describe('Leaderboard submission', () => {
     })
     const user = userEvent.setup()
     const { container } = render(<App />)
-    await screen.findByText(/rank 5/i)
+    await screen.findByText(/#5 as/)
     await throwFor(user, 500)
     await screen.findByText(/can’t be reached/)
 
@@ -480,7 +624,7 @@ describe('An unsubmitted personal best on load', () => {
 
     render(<App />)
 
-    expect(await screen.findByText(/rank 4: 40\.0 m/i)).toBeInTheDocument()
+    expect(await screen.findByText(/#4 as/)).toBeInTheDocument()
     expect(api.submissions().map(({ body }) => body)).toMatchObject([
       {
         displayName: 'Ace Pilot',
@@ -498,7 +642,7 @@ describe('An unsubmitted personal best on load', () => {
 
     render(<App />)
 
-    await screen.findByText(/rank 4/i)
+    await screen.findByText(/#4 as/)
     expect(api.submissions().map(({ body }) => body)).toMatchObject([
       { throw: { angle: 12.5, power: 80, releaseHeight: 140 } },
     ])
@@ -517,44 +661,41 @@ describe('An unsubmitted personal best on load', () => {
       ],
     })
     render(<App />)
-    await screen.findByText(/rank 4/i)
+    await screen.findByText(/#4 as/)
 
     reload()
 
-    expect(await screen.findByText(/rank 4: 40\.0 m/i)).toBeInTheDocument()
+    expect(await screen.findByText(/#4 as/)).toBeInTheDocument()
     expect(api.submissions()).toHaveLength(1)
   })
 
-  it('asks for a display name first when the player has none', async () => {
+  it('waits for a display name when the player has none', async () => {
     storeBest({ submission: 'unsubmitted' })
     const api = mockApi({ [SUBMIT]: [ACCEPTED] })
     const user = userEvent.setup()
     render(<App />)
 
-    expect(
-      screen.getByText(/choose a display name to go on the leaderboard/i)
-    ).toBeInTheDocument()
+    expect(nameField()).toBeInTheDocument()
     expect(api.submissions()).toHaveLength(0)
 
     await chooseName(user, 'Ace Pilot')
 
-    expect(await screen.findByText(/rank 4: 40\.0 m/i)).toBeInTheDocument()
+    expect(await screen.findByText(/#4 as/)).toBeInTheDocument()
     expect(api.submissions().map(({ body }) => body)).toMatchObject([
       { displayName: 'Ace Pilot', throw: BEST.throw },
     ])
   })
 
-  it('is asked about again on the next load after "Not now"', async () => {
+  it('is submitted on a later visit once the player chooses a name', async () => {
     storeBest()
     const api = mockApi({ [SUBMIT]: [ACCEPTED] })
     const user = userEvent.setup()
     render(<App />)
 
-    await user.click(screen.getByRole('button', { name: 'Not now' }))
     reload()
     await chooseName(user, 'Ace Pilot')
 
-    expect(await screen.findByText(/rank 4/i)).toBeInTheDocument()
+    expect(await screen.findByText(/#4 as/)).toBeInTheDocument()
     expect(api.submissions()).toHaveLength(1)
   })
 
@@ -568,11 +709,11 @@ describe('An unsubmitted personal best on load', () => {
     const api = mockApi({ [SUBMIT]: [failure, ACCEPTED] })
     render(<App />)
     await settle()
-    expect(screen.queryByText(/rank 4/i)).toBeNull()
+    expect(screen.queryByText(/#4 as/)).toBeNull()
 
     reload()
 
-    expect(await screen.findByText(/rank 4: 40\.0 m/i)).toBeInTheDocument()
+    expect(await screen.findByText(/#4 as/)).toBeInTheDocument()
     expect(api.submissions()).toHaveLength(2)
   })
 
@@ -612,7 +753,7 @@ describe('An unsubmitted personal best on load', () => {
 
     // Reloading picks up the new version, and it is submitted then.
     reload()
-    expect(await screen.findByText(/rank 4/i)).toBeInTheDocument()
+    expect(await screen.findByText(/#4 as/)).toBeInTheDocument()
     expect(api.submissions()).toHaveLength(2)
   })
 
@@ -630,7 +771,7 @@ describe('An unsubmitted personal best on load', () => {
     await screen.findByText(/can’t be reached/)
 
     await throwFor(user, 500)
-    await screen.findByText(/rank 3: 40\.0 m/i)
+    await screen.findByText(/#3 as/)
     reload()
     await settle()
 
@@ -679,7 +820,7 @@ describe('An unsubmitted personal best on load', () => {
 
     render(<App />)
 
-    expect(await screen.findByText(/rank 9: 20\.1 m/i)).toBeInTheDocument()
+    expect(await screen.findByText(/#9 as/)).toBeInTheDocument()
     expect(screen.getByText(/can’t be reached/)).toBeInTheDocument()
   })
 
@@ -706,7 +847,7 @@ describe('An unsubmitted personal best on load', () => {
     )
     await chooseName(user, 'Swift')
 
-    expect(await screen.findByText(/rank 4/i)).toBeInTheDocument()
+    expect(await screen.findByText(/#4 as/)).toBeInTheDocument()
     expect(api.submissions().map(({ body }) => body)).toMatchObject([
       { displayName: 'Ace Pilot' },
       { displayName: 'Swift' },
