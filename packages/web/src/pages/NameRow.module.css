@@ -20,11 +20,22 @@
   margin: 0;
 }
 
+/* The field stretches to the height of the buttons beside it. */
+.form {
+  align-items: stretch;
+}
+
 /* The library's Input fills its container at form size: keep it a small
-   inline field, as tall as the buttons beside it. */
+   inline field. Its wrapper is made a flex box too, so the field inside
+   can stretch. */
 .field {
   flex: none;
   width: 12rem;
+}
+
+.field,
+.field > * {
+  display: flex;
 }
 
 .field input {
