@@ -61,22 +61,23 @@ const NameRow: FC<Props> = ({ best, leaderboard }) => {
             <label htmlFor={NAME_ID} className={styles.visuallyHidden}>
               Display name
             </label>
-            <Input
-              id={NAME_ID}
-              name="displayName"
-              value={typed}
-              placeholder={joining ? 'Your name' : undefined}
-              autoComplete="nickname"
-              invalid={nameError !== null}
-              ariaDescribedBy={nameError !== null ? NAME_ERROR_ID : undefined}
-              className={styles.field}
-              onChange={(event) => setTyped(event.target.value)}
-            />
-            <Button type="submit" size="sm">
+            <div className={styles.field}>
+              <Input
+                id={NAME_ID}
+                name="displayName"
+                value={typed}
+                placeholder={joining ? 'Your name' : undefined}
+                autoComplete="nickname"
+                invalid={nameError !== null}
+                ariaDescribedBy={nameError !== null ? NAME_ERROR_ID : undefined}
+                onChange={(event) => setTyped(event.target.value)}
+              />
+            </div>
+            <Button type="submit">
               {joining ? 'Join leaderboard' : 'Save'}
             </Button>
             {!joining && (
-              <Button variant="outline" size="sm" onClick={cancelRename}>
+              <Button variant="outline" onClick={cancelRename}>
                 Cancel
               </Button>
             )}

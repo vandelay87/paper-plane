@@ -1,9 +1,9 @@
-/* Small and quiet: one line on desktop, wrapping on narrow screens. */
+/* Body-size and quiet: one line on desktop, wrapping on narrow screens. */
 .section {
   display: flex;
   flex-direction: column;
   gap: var(--space-1, 0.25rem);
-  font-size: var(--font-size-sm, 0.875rem);
+  font-size: var(--font-size-md, 1rem);
 }
 
 .row,
@@ -20,8 +20,17 @@
   margin: 0;
 }
 
+/* The library's Input fills its container at form size: keep it a small
+   inline field, as tall as the buttons beside it. */
 .field {
-  width: 10rem;
+  flex: none;
+  width: 12rem;
+}
+
+.field input {
+  min-height: 44px;
+  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+  font-size: inherit;
 }
 
 .error {
