@@ -82,13 +82,14 @@ const NameRow: FC<Props> = ({ best, leaderboard }) => {
             )}
           </form>
         ) : (
+          <span>
+            {standing === null
+              ? `Playing as ${displayName}`
+              : `#${standing.rank} as ${displayName}`}
+          </span>
+        )}
+        {!editing && (
           <>
-            {/* Always present, so a new rank is announced. */}
-            <span aria-live="polite">
-              {standing === null
-                ? `Playing as ${displayName}`
-                : `#${standing.rank} as ${displayName}`}
-            </span>
             <span aria-hidden="true">·</span>
             <button type="button" className={styles.link} onClick={openRename}>
               Change name
@@ -103,6 +104,11 @@ const NameRow: FC<Props> = ({ best, leaderboard }) => {
       )}
       {/* Always present, so changes to it are announced. */}
       <div aria-live="polite">
+        {standing !== null && (
+          <span className={styles.visuallyHidden}>
+            {`Rank ${standing.rank} on the leaderboard`}
+          </span>
+        )}
         {notice === 'rejected' && (
           <p className={styles.notice}>
             The leaderboard couldn’t accept this personal best. It is still

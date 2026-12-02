@@ -209,6 +209,27 @@ describe('The name row', () => {
     expect(nameFieldOrNull()).toBeNull()
   })
 
+  it('has no accessibility violations when named, and while renaming', async () => {
+    localStorage.setItem('paper-plane:display-name', 'Akli')
+    mockApi({
+      [STANDING]: [
+        {
+          status: 200,
+          body: { rank: 12, distance: 23.4, displayName: 'Akli' },
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    const { container } = render(<App />)
+    await screen.findByText('#12 as Akli')
+
+    await expectNoA11yViolations(container)
+
+    await user.click(screen.getByRole('button', { name: 'Change name' }))
+
+    await expectNoA11yViolations(container)
+  })
+
   it('has no accessibility violations while inviting a player to join', async () => {
     mockApi()
     const { container } = render(<App />)
@@ -553,6 +574,32 @@ describe('Leaderboard submission', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText(/can’t be reached/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
+  it('asks for a new name when the stored one is rejected mid-rename', async () => {
+    localStorage.setItem('paper-plane:display-name', 'Ace Pilot')
+    let answerSubmit: (reply: Answer) => void = () => {}
+    let answerRename: (reply: Answer) => void = () => {}
+    mockApi({
+      [SUBMIT]: [new Promise<Answer>((resolve) => (answerSubmit = resolve))],
+      [RENAME]: [new Promise<Answer>((resolve) => (answerRename = resolve))],
+    })
+    const user = userEvent.setup()
+    render(<App />)
+
+    await throwFor(user, 500)
+    await user.click(screen.getByRole('button', { name: 'Change name' }))
+    await chooseName(user, 'Swift')
+    answerSubmit({
+      status: 400,
+      body: { error: 'invalid-name', message: 'That name isn’t allowed.' },
+    })
+    await act(async () => {})
+    answerRename({ status: 200, body: { displayName: 'Swift' } })
+    await act(async () => {})
+
+    expect(nameField()).toBeInTheDocument()
+    expect(localStorage.getItem('paper-plane:display-name')).toBeNull()
   })
 
   it('lets a named player rename before their rank has loaded', async () => {

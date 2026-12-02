@@ -23,7 +23,7 @@ const FlyPage: FC<Props> = ({ design, best, onAttempt, leaderboard }) => {
   return (
     <Page heading="Fly" title="Paper Plane" wide>
       <div className={styles.fly}>
-        <div className={styles.throw}>
+        <div className={styles.play}>
           <NameRow best={best} leaderboard={leaderboard} />
           {validation.valid ? (
             <Game design={design} onAttempt={onAttempt} />

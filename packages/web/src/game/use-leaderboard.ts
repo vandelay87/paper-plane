@@ -105,7 +105,9 @@ export const useLeaderboard = (playerId: string) => {
       }
       const { failure } = result
       if (failure.kind === 'invalid-name') {
-        // Back to joining: the player must choose another name.
+        // Back to joining: the player must choose another name, and a rename
+        // still on its way must not bring the rejected one back.
+        renameRef.current++
         keepName(null)
         setRenaming(false)
         setNameError(failure.message)
