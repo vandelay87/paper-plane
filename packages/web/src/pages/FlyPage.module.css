@@ -1,4 +1,4 @@
-/* Portrait first: the game comes first, then the plane card as a strip. */
+/* Portrait first: the name row, the game, then the plane card as a strip. */
 .fly {
   display: flex;
   flex-direction: column;
@@ -6,7 +6,8 @@
   min-width: 0;
 }
 
-/* On wide screens the card sits beside the throw area. */
+/* On wide screens the name row runs across the top, and the card sits
+   beside the throw area with their tops aligned. */
 @media (min-width: 960px) {
   .fly {
     display: grid;
@@ -14,17 +15,14 @@
     align-items: start;
   }
 
-  /* Everything but the card stays in the main column, under the throw area.
-     Left to auto-placement, the leaderboard panel would fill the cell under
-     the card instead, below a row as tall as the canvas. */
-  .fly > :not(aside) {
-    grid-column: 1;
+  .nameRow {
+    grid-column: 1 / -1;
   }
+}
 
-  .fly > aside {
-    grid-column: 2;
-    grid-row: 1;
-  }
+/* The throw area, or why the plane can't fly. */
+.play {
+  min-width: 0;
 }
 
 .grounded {

@@ -23,9 +23,6 @@ import {
 export type LeaderboardNotice =
   'unavailable' | 'rate-limited' | 'rejected' | 'reload'
 
-/** Why the player is being asked for a name, if they are. */
-export type NamePrompt = 'first' | 'rename' | null
-
 const noticeFor = (failure: LeaderboardFailure): LeaderboardNotice => {
   switch (failure.kind) {
     case 'version-mismatch':
@@ -56,25 +53,22 @@ const renameErrorFor = (failure: LeaderboardFailure): string => {
  */
 export const useLeaderboard = (playerId: string) => {
   // An unsubmitted personal best left by an earlier visit is submitted on
-  // load, asking for a name first if the player has none.
+  // load, or as soon as the player chooses a name if they have none.
   const [stored] = useState(() => ({
     displayName: loadDisplayName(),
     unsubmittedBest: loadUnsubmittedBest(),
   }))
   const [displayName, setDisplayName] = useState(stored.displayName)
   const [standing, setStanding] = useState<Standing | null>(null)
-  const [namePrompt, setNamePrompt] = useState<NamePrompt>(
-    stored.unsubmittedBest !== null && stored.displayName === null
-      ? 'first'
-      : null
-  )
+  // Whether a named player is changing their name.
+  const [renaming, setRenaming] = useState(false)
   const [nameError, setNameError] = useState<string | null>(null)
   const [notice, setNotice] = useState<LeaderboardNotice | null>(null)
   // The personal best still to reach the leaderboard, if any.
   const pendingRef = useRef<PersonalBest | null>(stored.unsubmittedBest)
   // Answers can arrive out of order; only the latest request's counts.
   const latestRef = useRef(0)
-  // Bumped by each rename and by closing the form, so a late answer to a
+  // Bumped by each rename and by cancelling one, so a late answer to a
   // rename the player walked away from changes nothing.
   const renameRef = useRef(0)
 
@@ -111,9 +105,12 @@ export const useLeaderboard = (playerId: string) => {
       }
       const { failure } = result
       if (failure.kind === 'invalid-name') {
+        // Back to joining: the player must choose another name, and a rename
+        // still on its way must not bring the rejected one back.
+        renameRef.current++
         keepName(null)
+        setRenaming(false)
         setNameError(failure.message)
-        setNamePrompt('first')
         return
       }
       setNotice(noticeFor(failure))
@@ -170,20 +167,22 @@ export const useLeaderboard = (playerId: string) => {
     })
   }, [loadStanding, send, stored])
 
-  /** Puts a new personal best on the leaderboard, asking for a name first. */
+  /**
+   * Puts a new personal best on the leaderboard, or keeps it until the
+   * player chooses a name.
+   */
   const submitBest = useCallback(
     (best: PersonalBest) => {
       pendingRef.current = best
-      if (displayName === null) {
-        setNamePrompt('first')
-        return
-      }
-      void send(best, displayName)
+      if (displayName !== null) void send(best, displayName)
     },
     [displayName, send]
   )
 
-  /** Takes the name the player typed, for a first submission or a rename. */
+  /**
+   * Takes the name the player typed: joining the leaderboard, which submits
+   * any personal best waiting for a name, or a rename.
+   */
   const chooseName = useCallback(
     async (typed: string) => {
       const name = typed.trim()
@@ -192,9 +191,8 @@ export const useLeaderboard = (playerId: string) => {
         return
       }
       setNameError(null)
-      if (namePrompt === 'first') {
+      if (displayName === null) {
         keepName(name)
-        setNamePrompt(null)
         if (pendingRef.current !== null) await send(pendingRef.current, name)
         return
       }
@@ -207,20 +205,20 @@ export const useLeaderboard = (playerId: string) => {
         return
       }
       keepName(name)
-      setNamePrompt(null)
+      setRenaming(false)
     },
-    [keepName, namePrompt, playerId, send]
+    [displayName, keepName, playerId, send]
   )
 
   const startRename = useCallback(() => {
     setNameError(null)
-    setNamePrompt('rename')
+    setRenaming(true)
   }, [])
 
-  const closeNamePrompt = useCallback(() => {
+  const cancelRename = useCallback(() => {
     renameRef.current++
     setNameError(null)
-    setNamePrompt(null)
+    setRenaming(false)
   }, [])
 
   /** Tries the personal best that did not reach the leaderboard again. */
@@ -233,13 +231,13 @@ export const useLeaderboard = (playerId: string) => {
   return {
     displayName,
     standing,
-    namePrompt,
+    renaming,
     nameError,
     notice,
     submitBest,
     chooseName,
     startRename,
-    closeNamePrompt,
+    cancelRename,
     retry,
   }
 }

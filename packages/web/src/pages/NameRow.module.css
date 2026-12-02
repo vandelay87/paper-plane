@@ -1,0 +1,76 @@
+/* Body-size and quiet: one line on desktop, wrapping on narrow screens. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 0.25rem);
+  font-size: var(--font-size-md, 1rem);
+}
+
+.row,
+.form,
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+}
+
+.notice,
+.error {
+  margin: 0;
+}
+
+/* The field stretches to the height of the buttons beside it. */
+.form {
+  align-items: stretch;
+}
+
+/* The library's Input fills its container at form size: keep it a small
+   inline field. Its wrapper is made a flex box too, so the field inside
+   can stretch. */
+.field {
+  flex: none;
+  width: 12rem;
+}
+
+.field,
+.field > * {
+  display: flex;
+}
+
+.field input {
+  min-height: 44px;
+  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+  font-size: inherit;
+}
+
+.error {
+  color: var(--color-danger, #b3261e);
+}
+
+/* Change name reads as a quiet text link, not a second call to action. */
+.link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link:focus-visible {
+  outline: var(--focus-ring-outline);
+  outline-offset: var(--focus-ring-outline-offset, 3px);
+}
+
+/* Named for screen readers only. */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
