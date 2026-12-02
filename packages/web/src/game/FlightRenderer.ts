@@ -35,6 +35,11 @@ const THROWER_X = -0.55
 const HIP = 0.85
 const SHOULDER = SHOULDER_HEIGHT / 100
 const HEAD_RADIUS = 0.13
+/** Width of a leg's paper strip, and of the arm's, in metres. */
+const LEG_WIDTH = 0.06
+const ARM_WIDTH = 0.05
+/** The outline every paper piece of the thrower has, in pixels. */
+const OUTLINE_WIDTH = 1.5
 /** Resolution cap: sharper than 2× costs battery without looking better. */
 const MAX_PIXEL_RATIO = 2
 /** The least world, in metres, that fits on screen in each direction. */
@@ -414,16 +419,17 @@ export class FlightRenderer {
     ctx.strokeStyle = colours.outline
 
     // Legs: one planted forward, one back, like a throwing stance.
-    ctx.lineWidth = Math.max(3, 0.13 * scale)
-    ctx.beginPath()
-    ctx.moveTo(...at(0, HIP))
-    ctx.lineTo(...at(0.2, 0))
-    ctx.moveTo(...at(0, HIP))
-    ctx.lineTo(...at(-0.22, 0))
-    ctx.stroke()
+    this.drawPaperStrips(
+      ctx,
+      [
+        [at(0, HIP), at(0.2, 0)],
+        [at(0, HIP), at(-0.22, 0)],
+      ],
+      LEG_WIDTH * scale
+    )
 
     // The body, a slightly tapered paper strip from hip to shoulder.
-    ctx.lineWidth = 1.5
+    ctx.lineWidth = OUTLINE_WIDTH
     ctx.fillStyle = colours.paper
     ctx.beginPath()
     ctx.moveTo(...at(-0.13, HIP))
@@ -462,15 +468,44 @@ export class FlightRenderer {
     // the arm draws back.
     const elbowX = (shoulderX + handX) / 2 - pull * 0.15 * scale
     const elbowY = (shoulderY + handY) / 2 + (0.15 + pull * 0.3) * scale
+    this.drawPaperStrips(
+      ctx,
+      [
+        [
+          [shoulderX, shoulderY],
+          [elbowX, elbowY],
+          [handX, handY],
+        ],
+      ],
+      ARM_WIDTH * scale
+    )
+  }
+
+  /**
+   * Limbs cut from paper: each run of points is a strip `width` pixels wide,
+   * outlined like the body and head. Every outline goes down before any
+   * paper, so strips sharing a joint, like the legs at the hip, merge into
+   * one piece instead of one outline cutting across the other.
+   */
+  private drawPaperStrips(
+    ctx: CanvasRenderingContext2D,
+    strips: [number, number][][],
+    width: number
+  ): void {
+    const paperWidth = Math.max(1.5, width)
     ctx.save()
-    ctx.strokeStyle = this.palette.outline
-    ctx.lineWidth = Math.max(3, 0.1 * scale)
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
     ctx.beginPath()
-    ctx.moveTo(shoulderX, shoulderY)
-    ctx.lineTo(elbowX, elbowY)
-    ctx.lineTo(handX, handY)
+    for (const [start, ...rest] of strips) {
+      ctx.moveTo(...start)
+      for (const point of rest) ctx.lineTo(...point)
+    }
+    ctx.strokeStyle = this.palette.outline
+    ctx.lineWidth = paperWidth + OUTLINE_WIDTH * 2
+    ctx.stroke()
+    ctx.strokeStyle = this.palette.paper
+    ctx.lineWidth = paperWidth
     ctx.stroke()
     ctx.restore()
   }
