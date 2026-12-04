@@ -1,6 +1,12 @@
 import { Header } from '@akli-dev/ui'
 import { useCallback, type FC } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom'
 import { SIMULATION_VERSION } from '@akli-dev/paper-plane'
 import styles from './App.module.css'
 import type { PersonalBest } from './game/local-store'
@@ -28,6 +34,7 @@ const Pages: FC = () => {
     [recordAttempt, submitBest]
   )
   useFocusHeadingOnNavigation()
+  const { key } = useLocation()
   return (
     <Routes>
       <Route
@@ -49,7 +56,9 @@ const Pages: FC = () => {
       />
       <Route
         path="/leaderboard"
-        element={<LeaderboardPage playerId={playerId} />}
+        // Keyed by the navigation, so following a link to the board while
+        // a replay shows puts the replay away and shows the board afresh.
+        element={<LeaderboardPage key={key} playerId={playerId} />}
       />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

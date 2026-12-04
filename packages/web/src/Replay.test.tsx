@@ -155,6 +155,22 @@ describe('Replay', () => {
     expect(await watchButton('Pilot 2')).toHaveFocus()
   })
 
+  it('goes back to the leaderboard from the header’s Leaderboard link', async () => {
+    mockApi({ [entryId(2)]: [{ status: 200, body: replay(2) }] })
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(await watchButton('Pilot 2'))
+    await screen.findByText('Replaying Pilot 2’s flight')
+    await user.click(screen.getByRole('link', { name: 'Leaderboard' }))
+
+    expect(
+      screen.queryByRole('heading', { name: /pilot 2’s flight/i })
+    ).not.toBeInTheDocument()
+    const board = await screen.findByRole('table', { name: /leaderboard/i })
+    expect(within(board).getByText('Pilot 1')).toBeInTheDocument()
+  })
+
   it('says when a replay can’t be fetched, and tries again, leaving Fly playable', async () => {
     const api = mockApi({
       [entryId(1)]: ['offline', { status: 200, body: replay(1) }],
