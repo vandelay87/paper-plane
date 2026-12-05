@@ -56,10 +56,6 @@ pnpm changeset
 
 There is no manual step. The trusted publisher on npmjs.com is this repo's `release.yml` workflow, with "Allow npm publish" on and "Allow npm dist-tag" off.
 
-The workflow needs "Allow GitHub Actions to create and approve pull requests" turned on under Settings → Actions → General. Without it, the run versions the package and pushes `changeset-release/main`, then fails with "GitHub Actions is not permitted to create or approve pull requests". The default workflow permissions stay read-only, since `release.yml` grants its own.
-
-The release script never publishes version `0.0.0`. That version is the placeholder that was published by hand once, because npm can only attach a trusted publisher to a package that already exists.
-
 See `.github/workflows/release.yml` and `.github/scripts/release-publish.sh`.
 
 ### Release order
