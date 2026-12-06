@@ -1,4 +1,4 @@
-import { Button, Typography } from '@akli-dev/ui'
+import { Button, Skeleton, Typography } from '@akli-dev/ui'
 import { useCallback, useEffect, useRef, useState, type FC } from 'react'
 import { FlightRenderer } from '../game/FlightRenderer'
 import { fetchReplay, type Entry, type Replay } from '../game/leaderboard-api'
@@ -100,6 +100,9 @@ const ReplayView: FC<Props> = ({ entry, onClose }) => {
           className={stageStyles.canvas}
           aria-hidden="true"
         />
+        {stage === 'loading' && (
+          <Skeleton height="100%" radius="0" className={styles.placeholder} />
+        )}
       </div>
       {/* Always present, so changes to it are announced. */}
       <p role="status" className={styles.status}>

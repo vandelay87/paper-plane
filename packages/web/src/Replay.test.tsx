@@ -54,24 +54,28 @@ const replay = (rank: number) => ({
  * board, and each entry's replay answering with the replies queued for it,
  * in order, repeating the last one.
  */
-const mockApi = (replays: Record<string, Answer[]>) => {
+const mockApi = (replays: Record<string, (Answer | Promise<Answer>)[]>) => {
   const replayCalls: string[] = []
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: Parameters<typeof fetch>[0]) => {
       const url = new URL(String(input))
-      let answer: Answer = { status: 404, body: { error: 'no-entry' } }
+      let reply: Answer | Promise<Answer> = {
+        status: 404,
+        body: { error: 'no-entry' },
+      }
       const asked = /^\/paper-plane\/entries\/([^/]+)\/replay$/.exec(
         url.pathname
       )
       if (url.pathname === '/paper-plane/entries') {
-        answer = { status: 200, body: { entries: [entry(1), entry(2)] } }
+        reply = { status: 200, body: { entries: [entry(1), entry(2)] } }
       } else if (asked) {
         const id = decodeURIComponent(asked[1]!)
         replayCalls.push(id)
         const queue = replays[id] ?? []
-        answer = (queue.length > 1 ? queue.shift() : queue[0]) ?? answer
+        reply = (queue.length > 1 ? queue.shift() : queue[0]) ?? reply
       }
+      const answer = await reply
       if (answer === 'offline') throw new TypeError('Failed to fetch')
       return new Response(JSON.stringify(answer.body ?? {}), {
         status: answer.status,
@@ -81,6 +85,10 @@ const mockApi = (replays: Record<string, Answer[]>) => {
   )
   return { replayCalls }
 }
+
+/** The loading placeholders on the page (akli-ui's Skeleton). */
+const skeletons = (container: Element) =>
+  container.querySelectorAll('[class*="_skeleton_"]')
 
 const watchButton = (name: string) =>
   screen.findByRole('button', { name: `Watch ${name}’s replay` })
@@ -113,13 +121,34 @@ describe('Replay', () => {
     await expectNoA11yViolations(container)
   })
 
+  it('holds the stage with a placeholder while the replay loads', async () => {
+    let answer: (reply: Answer) => void = () => {}
+    mockApi({
+      [entryId(1)]: [new Promise<Answer>((resolve) => (answer = resolve))],
+    })
+    const user = userEvent.setup()
+    const { container } = render(<App />)
+
+    await user.click(await watchButton('Pilot 1'))
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the replay…')
+    expect(skeletons(container)).toHaveLength(1)
+    await expectNoA11yViolations(container)
+
+    answer({ status: 200, body: replay(1) })
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Replaying Pilot 1’s flight'
+    )
+    expect(skeletons(container)).toHaveLength(0)
+  })
+
   it('plays the fetched flight path through to touchdown, and again', async () => {
     vi.useFakeTimers({
       toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
     })
     const api = mockApi({ [entryId(1)]: [{ status: 200, body: replay(1) }] })
     const user = userEvent.setup()
-    render(<App />)
+    const { container } = render(<App />)
 
     await user.click(await watchButton('Pilot 1'))
     await screen.findByText('Replaying Pilot 1’s flight')
@@ -128,6 +157,7 @@ describe('Replay', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       `Pilot 1’s flight landed at ${FLIGHT.distance.toFixed(1)} m`
     )
+    expect(skeletons(container)).toHaveLength(0)
 
     // Watching again plays the flight already fetched.
     await user.click(screen.getByRole('button', { name: /watch again/i }))
@@ -182,6 +212,7 @@ describe('Replay', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       /replay can’t be loaded/i
     )
+    expect(skeletons(container)).toHaveLength(0)
     await expectNoA11yViolations(container)
 
     await user.click(screen.getByRole('button', { name: /try again/i }))

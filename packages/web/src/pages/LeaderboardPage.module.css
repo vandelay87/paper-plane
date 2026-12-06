@@ -23,6 +23,11 @@
   aspect-ratio: 210 / 297;
 }
 
+/* A placeholder standing in for end-aligned content. */
+.alignEnd {
+  margin-inline-start: auto;
+}
+
 .action {
   align-self: center;
 }
