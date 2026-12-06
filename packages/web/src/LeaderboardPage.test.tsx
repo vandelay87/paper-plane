@@ -69,6 +69,10 @@ const mockApi = ({
   return { listCalls }
 }
 
+/** The loading placeholders on the page (akli-ui's Skeleton). */
+const skeletons = (container: Element) =>
+  container.querySelectorAll('[class*="_skeleton_"]')
+
 /** The leaderboard's entries, top first, without the header row. */
 const rows = () =>
   within(screen.getByRole('table', { name: /leaderboard/i }))
@@ -195,6 +199,32 @@ describe('Leaderboard page', () => {
     expect(screen.getByRole('status')).not.toHaveTextContent(/loading/i)
   })
 
+  it('holds a page of placeholder rows, hidden from assistive tech, while loading', async () => {
+    let answer: (reply: Answer) => void = () => {}
+    mockApi({
+      pages: { '': [new Promise<Answer>((resolve) => (answer = resolve))] },
+    })
+    const { container } = render(<App />)
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Loading the leaderboard…'
+    )
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    const placeholder = screen.getByRole('table', { hidden: true })
+    // The header row, then a page's worth of rows.
+    expect(
+      within(placeholder).getAllByRole('row', { hidden: true })
+    ).toHaveLength(11)
+    expect(skeletons(container).length).toBeGreaterThan(0)
+    await expectNoA11yViolations(container)
+
+    answer({ status: 200, body: { entries: page(1, 3) } })
+    expect(await screen.findByText('Pilot 3')).toBeInTheDocument()
+    expect(skeletons(container)).toHaveLength(0)
+    expect(rows()).toHaveLength(3)
+  })
+
   it('says when nobody is on the leaderboard yet', async () => {
     mockApi({ pages: { '': [{ status: 200, body: { entries: [] } }] } })
     const { container } = render(<App />)
@@ -216,6 +246,7 @@ describe('Leaderboard page', () => {
     const { container } = render(<App />)
 
     expect(await screen.findByText(/can’t be reached/i)).toBeInTheDocument()
+    expect(skeletons(container)).toHaveLength(0)
     await expectNoA11yViolations(container)
     await user.click(screen.getByRole('button', { name: /try again/i }))
     expect(await screen.findByText('Pilot 2')).toBeInTheDocument()

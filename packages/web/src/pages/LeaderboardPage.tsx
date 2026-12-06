@@ -1,4 +1,4 @@
-import { Button, Typography } from '@akli-dev/ui'
+import { Button, Skeleton, Typography } from '@akli-dev/ui'
 import { useEffect, useRef, useState, type FC } from 'react'
 import type { Entry } from '../game/leaderboard-api'
 import {
@@ -69,6 +69,57 @@ const ShownEntry: FC<ShownEntryProps> = ({ entry, own, onWatch }) => (
   </tr>
 )
 
+/** How many rows the board shows at first: one page. */
+const PAGE_ROWS = 10
+
+/**
+ * Name widths for the placeholder rows, varied so they read as names. Not
+ * percentages: a table sizes its columns by their content, so these give the
+ * name column the room real names take, capped by the viewport so a phone's
+ * board still fits, as real names do by wrapping.
+ */
+const NAME_WIDTHS = ['min(8em, 13vw)', 'min(6em, 10vw)', 'min(10em, 16vw)']
+
+/**
+ * The board's shape while its first page is on its way: the real table and
+ * columns, with placeholder rows sized like the entries that will replace
+ * them. Hidden from assistive tech; the status line says it is loading.
+ */
+const SkeletonBoard: FC = () => (
+  <table className={styles.leaderboard} aria-hidden="true">
+    <Columns />
+    <tbody>
+      {Array.from({ length: PAGE_ROWS }, (_, row) => (
+        <tr key={row}>
+          <th scope="row">
+            <Skeleton shape="text" width="2ch" />
+          </th>
+          <td>
+            <Skeleton width="2rem" aspectRatio="210/297" />
+          </td>
+          <td>
+            <Skeleton
+              shape="text"
+              width={NAME_WIDTHS[row % NAME_WIDTHS.length]}
+            />
+          </td>
+          <td className={styles.distance}>
+            <Skeleton shape="text" width="3.75em" className={styles.alignEnd} />
+          </td>
+          <td className={styles.watch}>
+            {/* As wide and tall as the Replay button. */}
+            <Skeleton
+              width="4.125rem"
+              height="44px"
+              className={styles.alignEnd}
+            />
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+)
+
 /** What the status line says, announced as it changes. */
 const statusFor = (
   entries: Entry[] | null,
@@ -121,6 +172,7 @@ const LeaderboardPage: FC<Props> = ({ playerId }) => {
 
   return (
     <Page heading="Leaderboard">
+      {entries === null && problem === null && <SkeletonBoard />}
       {entries !== null && entries.length > 0 && (
         <table className={styles.leaderboard} aria-label="Leaderboard">
           <Columns />
