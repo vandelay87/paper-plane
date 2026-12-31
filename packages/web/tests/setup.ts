@@ -1,36 +1,36 @@
-import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
-import { afterEach, expect, vi } from 'vitest'
-import { configureAxe } from 'vitest-axe'
-import * as matchers from 'vitest-axe/matchers'
+import "@testing-library/jest-dom/vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach, expect, vi } from "vitest";
+import { configureAxe } from "vitest-axe";
+import * as matchers from "vitest-axe/matchers";
 
-expect.extend(matchers)
+expect.extend(matchers);
 
 // jsdom has no ResizeObserver; @akli-dev/ui's Header measures itself with one.
 window.ResizeObserver = class {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
+};
 
 // jsdom has no canvas; without this stub every getContext call logs a
 // "not implemented" error. The renderer copes with having no context.
-HTMLCanvasElement.prototype.getContext = () => null
+HTMLCanvasElement.prototype.getContext = () => null;
 
 // jsdom has no pointer capture; the throw area captures its gesture.
-HTMLElement.prototype.setPointerCapture = () => {}
-HTMLElement.prototype.releasePointerCapture = () => {}
+HTMLElement.prototype.setPointerCapture = () => {};
+HTMLElement.prototype.releasePointerCapture = () => {};
 
 afterEach(() => {
-  cleanup()
-  localStorage.clear()
-  window.history.replaceState(null, '', '/')
-  document.documentElement.removeAttribute('data-theme')
-})
+  cleanup();
+  localStorage.clear();
+  window.history.replaceState(null, "", "/");
+  document.documentElement.removeAttribute("data-theme");
+});
 
 // axe cannot evaluate colour contrast under jsdom (there is no layout), so
 // the rule is disabled rather than left to produce meaningless results.
-const axe = configureAxe({ rules: { 'color-contrast': { enabled: false } } })
+const axe = configureAxe({ rules: { "color-contrast": { enabled: false } } });
 
 // jsdom has no matchMedia; ThemeToggle reads `prefers-color-scheme` from it.
 export const mockSystemTheme = (prefersDark: boolean): void => {
@@ -43,16 +43,14 @@ export const mockSystemTheme = (prefersDark: boolean): void => {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
     dispatchEvent: vi.fn(),
-  }))
-}
+  }));
+};
 
-export const expectNoA11yViolations = async (
-  container: Element
-): Promise<void> => {
-  expect(await axe(container)).toHaveNoViolations()
-}
+export const expectNoA11yViolations = async (container: Element): Promise<void> => {
+  expect(await axe(container)).toHaveNoViolations();
+};
 
 /** Opens the game at a path, as following a link from elsewhere would. */
 export const openAt = (path: string): void => {
-  window.history.replaceState(null, '', path)
-}
+  window.history.replaceState(null, "", path);
+};

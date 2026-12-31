@@ -1,10 +1,12 @@
-import { Link, Typography } from '@akli-dev/ui'
-import type { FC } from 'react'
-import { deriveSilhouette, type Design } from '@akli-dev/paper-plane'
-import styles from './PlaneCard.module.css'
-import PlaneSilhouette from './PlaneSilhouette'
+import { deriveSilhouette, type Design } from "@akli-dev/paper-plane";
+import { Link, Typography } from "@akli-dev/ui";
+import type { FC } from "react";
 
-type Props = { design: Design }
+import PlaneSilhouette from "./PlaneSilhouette";
+
+import styles from "./PlaneCard.module.css";
+
+type Props = { design: Design };
 
 /**
  * The plane about to be thrown, drawn as its silhouette, with the way to
@@ -25,6 +27,6 @@ const PlaneCard: FC<Props> = ({ design }) => (
       Edit plane
     </Link>
   </aside>
-)
+);
 
-export default PlaneCard
+export default PlaneCard;

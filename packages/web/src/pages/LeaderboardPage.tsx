@@ -1,16 +1,15 @@
-import { Button, Skeleton, Typography } from '@akli-dev/ui'
-import { useEffect, useRef, useState, type FC } from 'react'
-import type { Entry } from '../game/leaderboard-api'
-import {
-  useLeaderboardEntries,
-  type LeaderboardProblem,
-} from '../game/use-leaderboard-entries'
-import styles from './LeaderboardPage.module.css'
-import Page from './Page'
-import PlaneSilhouette from './PlaneSilhouette'
-import ReplayView from './ReplayView'
+import { Button, Skeleton, Typography } from "@akli-dev/ui";
+import { useEffect, useRef, useState, type FC } from "react";
 
-type Props = { playerId: string }
+import type { Entry } from "../game/leaderboard-api";
+import { useLeaderboardEntries, type LeaderboardProblem } from "../game/use-leaderboard-entries";
+import Page from "./Page";
+import PlaneSilhouette from "./PlaneSilhouette";
+import ReplayView from "./ReplayView";
+
+import styles from "./LeaderboardPage.module.css";
+
+type Props = { playerId: string };
 
 const Columns: FC = () => (
   <thead>
@@ -26,22 +25,19 @@ const Columns: FC = () => (
       </th>
     </tr>
   </thead>
-)
+);
 
 type ShownEntryProps = {
-  entry: Entry
-  own: boolean
-  onWatch: (entry: Entry) => void
-}
+  entry: Entry;
+  own: boolean;
+  onWatch: (entry: Entry) => void;
+};
 
 /** The id of the control that opens an entry's replay. */
-const watchId = (entryId: string): string => `watch-${entryId}`
+const watchId = (entryId: string): string => `watch-${entryId}`;
 
 const ShownEntry: FC<ShownEntryProps> = ({ entry, own, onWatch }) => (
-  <tr
-    className={own ? styles.own : undefined}
-    aria-current={own ? 'true' : undefined}
-  >
+  <tr className={own ? styles.own : undefined} aria-current={own ? "true" : undefined}>
     <th scope="row">{entry.rank}</th>
     <td>
       <PlaneSilhouette
@@ -67,10 +63,10 @@ const ShownEntry: FC<ShownEntryProps> = ({ entry, own, onWatch }) => (
       </button>
     </td>
   </tr>
-)
+);
 
 /** How many rows the board shows at first: one page. */
-const PAGE_ROWS = 10
+const PAGE_ROWS = 10;
 
 /**
  * Name widths for the placeholder rows, varied so they read as names. Not
@@ -78,7 +74,7 @@ const PAGE_ROWS = 10
  * name column the room real names take, capped by the viewport so a phone's
  * board still fits, as real names do by wrapping.
  */
-const NAME_WIDTHS = ['min(8em, 13vw)', 'min(6em, 10vw)', 'min(10em, 16vw)']
+const NAME_WIDTHS = ["min(8em, 13vw)", "min(6em, 10vw)", "min(10em, 16vw)"];
 
 /**
  * The board's shape while its first page is on its way: the real table and
@@ -98,63 +94,45 @@ const SkeletonBoard: FC = () => (
             <Skeleton width="2rem" aspectRatio="210/297" />
           </td>
           <td>
-            <Skeleton
-              shape="text"
-              width={NAME_WIDTHS[row % NAME_WIDTHS.length]}
-            />
+            <Skeleton shape="text" width={NAME_WIDTHS[row % NAME_WIDTHS.length]} />
           </td>
           <td className={styles.distance}>
             <Skeleton shape="text" width="3.75em" className={styles.alignEnd} />
           </td>
           <td className={styles.watch}>
             {/* As wide and tall as the Replay button. */}
-            <Skeleton
-              width="4.125rem"
-              height="44px"
-              className={styles.alignEnd}
-            />
+            <Skeleton width="4.125rem" height="44px" className={styles.alignEnd} />
           </td>
         </tr>
       ))}
     </tbody>
   </table>
-)
+);
 
 /** What the status line says, announced as it changes. */
-const statusFor = (
-  entries: Entry[] | null,
-  problem: LeaderboardProblem | null
-): string => {
-  if (problem !== null) return 'The leaderboard can’t be reached right now.'
-  if (entries === null) return 'Loading the leaderboard…'
-  return entries.length > 0 ? `Showing ${entries.length} entries` : ''
-}
+const statusFor = (entries: Entry[] | null, problem: LeaderboardProblem | null): string => {
+  if (problem !== null) return "The leaderboard can’t be reached right now.";
+  if (entries === null) return "Loading the leaderboard…";
+  return entries.length > 0 ? `Showing ${entries.length} entries` : "";
+};
 
 /**
  * The shared all-time leaderboard: the longest flights, best first, ten at
  * a time, with the player's own entry always to be found.
  */
 const LeaderboardPage: FC<Props> = ({ playerId }) => {
-  const {
-    entries,
-    playerEntryId,
-    pinned,
-    hasMore,
-    loadingMore,
-    problem,
-    retry,
-    showMore,
-  } = useLeaderboardEntries(playerId)
+  const { entries, playerEntryId, pinned, hasMore, loadingMore, problem, retry, showMore } =
+    useLeaderboardEntries(playerId);
   // The entry whose replay is showing in place of the board.
-  const [watching, setWatching] = useState<Entry | null>(null)
+  const [watching, setWatching] = useState<Entry | null>(null);
   // The entry whose replay was just put away, to return focus to its row.
-  const returnTo = useRef<string | null>(null)
+  const returnTo = useRef<string | null>(null);
 
   useEffect(() => {
-    if (watching !== null || returnTo.current === null) return
-    document.getElementById(watchId(returnTo.current))?.focus()
-    returnTo.current = null
-  }, [watching])
+    if (watching !== null || returnTo.current === null) return;
+    document.getElementById(watchId(returnTo.current))?.focus();
+    returnTo.current = null;
+  }, [watching]);
 
   if (watching !== null) {
     return (
@@ -162,12 +140,12 @@ const LeaderboardPage: FC<Props> = ({ playerId }) => {
         <ReplayView
           entry={watching}
           onClose={() => {
-            returnTo.current = watching.entryId
-            setWatching(null)
+            returnTo.current = watching.entryId;
+            setWatching(null);
           }}
         />
       </Page>
-    )
+    );
   }
 
   return (
@@ -189,10 +167,7 @@ const LeaderboardPage: FC<Props> = ({ playerId }) => {
         </table>
       )}
       {pinned !== null && (
-        <table
-          className={`${styles.leaderboard} ${styles.pinned}`}
-          aria-label="Your entry"
-        >
+        <table className={`${styles.leaderboard} ${styles.pinned}`} aria-label="Your entry">
           <Columns />
           <tbody>
             <ShownEntry entry={pinned} own onWatch={setWatching} />
@@ -208,18 +183,18 @@ const LeaderboardPage: FC<Props> = ({ playerId }) => {
       <p role="status" className={styles.status}>
         {statusFor(entries, problem)}
       </p>
-      {problem === 'top' && (
+      {problem === "top" && (
         <Button variant="outline" className={styles.action} onClick={retry}>
           Try again
         </Button>
       )}
       {hasMore && (
         <Button variant="outline" className={styles.action} onClick={showMore}>
-          {loadingMore ? 'Loading…' : 'Show more'}
+          {loadingMore ? "Loading…" : "Show more"}
         </Button>
       )}
     </Page>
-  )
-}
+  );
+};
 
-export default LeaderboardPage
+export default LeaderboardPage;

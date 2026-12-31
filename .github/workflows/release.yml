@@ -26,7 +26,7 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
-          registry-url: 'https://registry.npmjs.org'
+          registry-url: "https://registry.npmjs.org"
 
       # Publishes with `npm publish` rather than `changeset publish`; see
       # .github/scripts/release-publish.sh. Tags are pushed by that script, so

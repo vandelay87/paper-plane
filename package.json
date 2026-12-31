@@ -2,11 +2,6 @@
   "name": "paper-plane-workspace",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.9.0",
-  "engines": {
-    "node": ">=24",
-    "npm": ">=11.5.1"
-  },
   "scripts": {
     "dev": "pnpm --filter web dev",
     "lint": "oxlint --deny-warnings",
@@ -28,5 +23,10 @@
     "oxlint-plugin-eslint": "^1.100.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.12"
-  }
+  },
+  "engines": {
+    "node": ">=24",
+    "npm": ">=11.5.1"
+  },
+  "packageManager": "pnpm@11.9.0"
 }

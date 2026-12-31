@@ -1,5 +1,5 @@
-import { defaultServerConditions } from 'vite'
-import { defineConfig } from 'vitest/config'
+import { defaultServerConditions } from "vite";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   // Resolve `@akli-dev/paper-plane` to src/ (see package.json exports), so
@@ -7,10 +7,10 @@ export default defineConfig({
   // Node, which Vite resolves with its SSR (server) conditions.
   ssr: {
     resolve: {
-      conditions: ['paper-plane-source', ...defaultServerConditions],
+      conditions: ["paper-plane-source", ...defaultServerConditions],
     },
   },
   test: {
-    environment: 'node',
+    environment: "node",
   },
-})
+});

@@ -1,14 +1,16 @@
-import type { FC } from 'react'
-import type { Silhouette } from '@akli-dev/paper-plane'
-import { HALF_WIDTH_MM, LENGTH_MM, SIDES, toSvgPoints } from '../game/sheet'
-import styles from './PlaneSilhouette.module.css'
+import type { Silhouette } from "@akli-dev/paper-plane";
+import type { FC } from "react";
+
+import { HALF_WIDTH_MM, LENGTH_MM, SIDES, toSvgPoints } from "../game/sheet";
+
+import styles from "./PlaneSilhouette.module.css";
 
 type Props = {
-  silhouette: Silhouette
+  silhouette: Silhouette;
   /** What the picture shows, for screen readers. */
-  label: string
-  className?: string
-}
+  label: string;
+  className?: string;
+};
 
 /** A plane's silhouette seen from above, on the sheet it was cut from. */
 const PlaneSilhouette: FC<Props> = ({ silhouette, label, className }) => (
@@ -27,6 +29,6 @@ const PlaneSilhouette: FC<Props> = ({ silhouette, label, className }) => (
       />
     ))}
   </svg>
-)
+);
 
-export default PlaneSilhouette
+export default PlaneSilhouette;

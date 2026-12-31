@@ -1,4 +1,4 @@
-import type { Design } from '@akli-dev/paper-plane'
+import type { Design } from "@akli-dev/paper-plane";
 
 /**
  * The built-in plane thrown until the player can design their own: a plain
@@ -14,4 +14,4 @@ export const DEFAULT_DESIGN: Design = {
   noseFolds: 3,
   elevatorBend: 6,
   wingtipFold: 0,
-}
+};
