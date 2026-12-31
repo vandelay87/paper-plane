@@ -138,7 +138,7 @@ const joinsBody = (wing: WingPoint[]): boolean =>
 const hasAllowedPointCount = (wing: unknown[]): boolean =>
   wing.length >= MIN_WING_POINTS && wing.length <= MAX_WING_POINTS;
 
-/** Whether the outline is a polygon of points on the sheet. */
+/** Whether the wing outline has an allowed number of points, all on the sheet. */
 const isOutline = (wing: unknown[]): wing is WingPoint[] =>
   hasAllowedPointCount(wing) && wing.every(isOnSheet);
 

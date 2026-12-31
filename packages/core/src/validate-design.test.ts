@@ -268,6 +268,19 @@ describe("validateDesign", () => {
       });
     });
 
+    it("does not count nose folds that are not a number towards the paper", () => {
+      const wing = [
+        { x: 0, y: 0 },
+        { x: 105, y: 0 },
+        { x: 105, y: 297 },
+        { x: 0, y: 297 },
+      ];
+      expect(validateDesign({ ...defaultDesign, wing, noseFolds: "4" })).toEqual({
+        valid: false,
+        reasons: [{ code: "out-of-range", field: "noseFolds" }],
+      });
+    });
+
     it("reports a non-number value instead of trusting it", () => {
       expect(validateDesign({ ...defaultDesign, noseFolds: "2" })).toEqual({
         valid: false,
