@@ -166,6 +166,8 @@ const WingEditor: FC<Props> = ({ design, problems, problemsId, onChange }) => {
         </svg>
         {design.wing.map((point, index) => (
           <button
+            // A point's index is its identity: points move, but are never reordered.
+            // oxlint-disable-next-line react/no-array-index-key
             key={index}
             type="button"
             className={styles.point}

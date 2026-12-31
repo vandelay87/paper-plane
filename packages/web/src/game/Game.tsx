@@ -250,13 +250,13 @@ const Game: FC<Props> = ({ design, onAttempt }) => {
       {/* The throw area handles its own keys (arrows aim, W and S move the
           hand, Space charges), which is what role="application" announces;
           jsx-a11y does not count that role as interactive. */}
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         className={stageStyles.stage}
         role="application"
         aria-label="Throw area"
         aria-describedby="game-instructions"
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}

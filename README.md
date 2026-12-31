@@ -16,14 +16,18 @@ This is a pnpm workspace with two packages:
 ```sh
 pnpm install
 pnpm dev          # web dev server
-pnpm lint
-pnpm check:format
+pnpm lint         # Oxlint, failing on warnings
+pnpm lint:fix     # Oxlint with fixes
+pnpm format       # Oxfmt, writing changes
+pnpm check:format # Oxfmt in check mode
 pnpm typecheck    # both packages
 pnpm test         # both packages
 pnpm build        # both packages
 ```
 
-CI runs all of these on every pull request to `main`.
+CI runs `lint`, `check:format`, `typecheck`, `test` and `build` on every pull request to `main`. Lint must pass with zero errors and zero warnings.
+
+Linting uses [Oxlint](https://oxc.rs/docs/guide/usage/linter) (`oxlint.config.ts`, built from the layers in [`@akli-dev/oxlint-config`](https://github.com/vandelay87/oxlint-config)) and formatting uses [Oxfmt](https://oxc.rs/docs/guide/usage/formatter) (`.oxfmtrc.json`). The repo recommends the Oxc VS Code extension, which formats and applies lint fixes on save.
 
 ## Retuning the physics
 

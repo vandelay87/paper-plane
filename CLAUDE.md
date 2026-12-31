@@ -1,5 +1,11 @@
 # paper-plane
 
+## Linting and formatting
+
+- Oxlint (`oxlint.config.ts`, extending the `base`, `react` and `vitest` layers of `@akli-dev/oxlint-config`, so shared rule changes go in that package) + Oxfmt (`.oxfmtrc.json`, defaults plus `sortImports`). Scripts: `lint` (fails on warnings), `lint:fix`, `format`, `check:format`, `typecheck`. CI gates on `lint`, `check:format` and `typecheck` at zero errors and zero warnings.
+- Core's own restrictions live in `oxlint.config.ts`: no DOM, React or Node imports or globals, and no engine-dependent `Math` functions, `**` or `**=`. They keep the browser and Lambda simulating identical flights, so don't disable them in core's source. The `**` bans run through `oxlint-plugin-eslint`, the only JS plugin.
+- Never format or hand-edit `packages/core/src/golden-flights.json`; `pnpm goldens` writes it.
+
 ## Agent skills
 
 ### Issue tracker
