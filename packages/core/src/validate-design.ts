@@ -135,13 +135,6 @@ const joinsBody = (wing: WingPoint[]): boolean =>
     return p.x === 0 && q.x === 0 && p.y !== q.y;
   });
 
-const hasAllowedPointCount = (wing: unknown[]): boolean =>
-  wing.length >= MIN_WING_POINTS && wing.length <= MAX_WING_POINTS;
-
-/** Whether the wing outline has an allowed number of points, all on the sheet. */
-const isOutline = (wing: unknown[]): wing is WingPoint[] =>
-  hasAllowedPointCount(wing) && wing.every(isOnSheet);
-
 /** A design whose fields may hold anything, such as one parsed from JSON. */
 export type UntrustedDesign = { [Field in keyof Design]?: unknown };
 
@@ -157,8 +150,9 @@ export const validateDesign = (design: UntrustedDesign): DesignValidation => {
   const reasons: DesignProblem[] = [];
   const wing: unknown[] = Array.isArray(design.wing) ? design.wing : [];
   const { noseFolds } = design;
+  const countAllowed = isWholeIn(wing.length, MIN_WING_POINTS, MAX_WING_POINTS);
 
-  if (hasAllowedPointCount(wing)) {
+  if (countAllowed) {
     wing.forEach((p, point) => {
       if (!isOnSheet(p)) reasons.push({ code: "out-of-range", field: "wing", point });
     });
@@ -170,7 +164,7 @@ export const validateDesign = (design: UntrustedDesign): DesignValidation => {
     if (!isWholeIn(design[field], min, max)) reasons.push({ code: "out-of-range", field });
   }
 
-  if (isOutline(wing)) {
+  if (countAllowed && wing.every(isOnSheet)) {
     if (selfIntersects(wing)) {
       reasons.push({ code: "self-intersecting" });
     }

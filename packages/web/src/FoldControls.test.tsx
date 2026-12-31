@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { advanceTime, expectNoA11yViolations, mockSystemTheme, openAt } from "../tests/setup";
+import { expectNoA11yViolations, mockSystemTheme, openAt, throwFor } from "../tests/setup";
 import App from "./App";
 
 const setup = () => {
@@ -19,15 +19,10 @@ const slider = (name: RegExp) => screen.getByRole("slider", { name });
 const setSlider = (name: RegExp, value: number) =>
   fireEvent.change(slider(name), { target: { value: String(value) } });
 
-// Takes the design to the Fly page and throws it. Throws play back in real
-// time; see Throw.test.tsx for this fake clock.
+// Takes the design to the Fly page and throws it.
 const flyAtHalfPower = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole("button", { name: "Fly it" }));
-  screen.getByRole("application", { name: /throw/i }).focus();
-  await user.keyboard("[Space>]");
-  advanceTime(500);
-  await user.keyboard("[/Space]");
-  advanceTime(15_000);
+  await throwFor(user, 500);
 };
 
 // The default plane has three nose folds, a 6° up elevator and flat tips.

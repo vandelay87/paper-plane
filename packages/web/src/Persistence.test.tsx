@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { advanceTime, mockSystemTheme, openAt } from "../tests/setup";
+import { advanceTime, mockSystemTheme, openAt, throwFor } from "../tests/setup";
 import App from "./App";
 
 const wingPoint = (n: number) =>
@@ -127,17 +127,6 @@ describe("Saved design", () => {
     expect(slider(/nose folds/i)).toHaveValue("3");
   });
 });
-
-// Throws play back in real time; see Throw.test.tsx for this fake clock. At
-// the default aim, a quarter second of wind-up flies the default plane
-// 28.1 m and half a second flies it 40.0 m.
-const throwFor = async (user: ReturnType<typeof userEvent.setup>, ms: number) => {
-  screen.getByRole("application", { name: /throw/i }).focus();
-  await user.keyboard("[Space>]");
-  advanceTime(ms);
-  await user.keyboard("[/Space]");
-  advanceTime(15_000);
-};
 
 const personalBest = () => screen.getByText(/personal best/i);
 

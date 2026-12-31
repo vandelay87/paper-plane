@@ -3,7 +3,7 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { advanceTime, expectNoA11yViolations, mockSystemTheme, requestedUrl } from "../tests/setup";
+import { expectNoA11yViolations, mockSystemTheme, requestedUrl, throwFor } from "../tests/setup";
 import App from "./App";
 import { DEFAULT_DESIGN } from "./game/default-design";
 
@@ -41,17 +41,6 @@ const mockApi = (routes: Partial<Record<string, Reply[]>> = {}) => {
 const SUBMIT = "POST /paper-plane/submissions";
 const RENAME = "PUT /paper-plane/players/:id/name";
 const STANDING = "GET /paper-plane/players/:id";
-
-// Throws play back in real time; see Throw.test.tsx for this fake clock.
-// Half a second of wind-up at the default aim flies the default plane 40.0 m,
-// a quarter second 28.1 m.
-const throwFor = async (user: ReturnType<typeof userEvent.setup>, ms: number) => {
-  screen.getByRole("application", { name: /throw/i }).focus();
-  await user.keyboard("[Space>]");
-  advanceTime(ms);
-  await user.keyboard("[/Space]");
-  advanceTime(15_000);
-};
 
 const nameField = () => screen.getByRole("textbox", { name: /display name/i });
 const nameFieldOrNull = () => screen.queryByRole("textbox", { name: /display name/i });

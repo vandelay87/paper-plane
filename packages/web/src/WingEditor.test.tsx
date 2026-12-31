@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { advanceTime, expectNoA11yViolations, mockSystemTheme, openAt } from "../tests/setup";
+import { expectNoA11yViolations, mockSystemTheme, openAt, throwFor } from "../tests/setup";
 import App from "./App";
 
 const setup = () => {
@@ -17,15 +17,10 @@ const wingPoint = (n: number) =>
 
 const flyIt = () => screen.getByRole("button", { name: "Fly it" });
 
-// Takes the design to the Fly page and throws it. Throws play back in real
-// time; see Throw.test.tsx for this fake clock.
+// Takes the design to the Fly page and throws it.
 const flyAtHalfPower = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(flyIt());
-  screen.getByRole("application", { name: /throw/i }).focus();
-  await user.keyboard("[Space>]");
-  advanceTime(500);
-  await user.keyboard("[/Space]");
-  advanceTime(15_000);
+  await throwFor(user, 500);
 };
 
 // The tests start from the default plane's half-wing: the leading edge from
