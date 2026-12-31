@@ -74,7 +74,7 @@ const mockApi = (replays: Record<string, (Answer | Promise<Answer>)[]>) => {
       if (url.pathname === "/paper-plane/entries") {
         reply = { status: 200, body: { entries: [entry(1), entry(2)] } };
       } else if (asked) {
-        const id = decodeURIComponent(asked[1]);
+        const id = decodeURIComponent(asked[1]!);
         replayCalls.push(id);
         const queue = replays[id] ?? [];
         reply = (queue.length > 1 ? queue.shift() : queue[0]) ?? reply;
