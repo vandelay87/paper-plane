@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { act, cleanup } from "@testing-library/react";
 import { afterEach, expect, vi } from "vitest";
 import { configureAxe } from "vitest-axe";
 import * as matchers from "vitest-axe/matchers";
@@ -49,6 +49,17 @@ export const mockSystemTheme = (prefersDark: boolean): void => {
 export const expectNoA11yViolations = async (container: Element): Promise<void> => {
   expect(await axe(container)).toHaveNoViolations();
 };
+
+/** Runs the fake clock on by `ms`, and lets React draw what that changes. */
+export const advanceTime = (ms: number): void => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
+
+/** The URL a mocked `fetch` was asked for. */
+export const requestedUrl = (input: Parameters<typeof fetch>[0]): URL =>
+  new URL(input instanceof Request ? input.url : input);
 
 /** Opens the game at a path, as following a link from elsewhere would. */
 export const openAt = (path: string): void => {

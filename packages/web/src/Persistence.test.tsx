@@ -1,8 +1,8 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { mockSystemTheme, openAt } from "../tests/setup";
+import { advanceTime, mockSystemTheme, openAt } from "../tests/setup";
 import App from "./App";
 
 const wingPoint = (n: number) =>
@@ -134,9 +134,9 @@ describe("Saved design", () => {
 const throwFor = async (user: ReturnType<typeof userEvent.setup>, ms: number) => {
   screen.getByRole("application", { name: /throw/i }).focus();
   await user.keyboard("[Space>]");
-  act(() => vi.advanceTimersByTime(ms));
+  advanceTime(ms);
   await user.keyboard("[/Space]");
-  act(() => vi.advanceTimersByTime(15_000));
+  advanceTime(15_000);
 };
 
 const personalBest = () => screen.getByText(/personal best/i);
@@ -181,9 +181,9 @@ describe("Personal best", () => {
 
     // A 40.0 m throw, then a 28.1 m one released a second into its flight.
     await user.keyboard("[Space>]");
-    act(() => vi.advanceTimersByTime(500));
+    advanceTime(500);
     await user.keyboard("[/Space]");
-    act(() => vi.advanceTimersByTime(1000));
+    advanceTime(1000);
     await throwFor(user, 250);
 
     expect(screen.getByRole("status")).toHaveTextContent("Last throw: 28.1 m");

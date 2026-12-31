@@ -1,9 +1,9 @@
 import { CALM_CONDITIONS, simulateFlight } from "@akli-dev/paper-plane";
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { mockSystemTheme } from "../tests/setup";
+import { advanceTime, mockSystemTheme } from "../tests/setup";
 import App from "./App";
 import { DEFAULT_DESIGN } from "./game/default-design";
 
@@ -20,12 +20,12 @@ const setup = () => {
 
 const holdSpace = async (user: ReturnType<typeof userEvent.setup>, ms: number) => {
   await user.keyboard("[Space>]");
-  act(() => vi.advanceTimersByTime(ms));
+  advanceTime(ms);
   await user.keyboard("[/Space]");
 };
 
 const watchUntilLanded = () => {
-  act(() => vi.advanceTimersByTime(15_000));
+  advanceTime(15_000);
 };
 
 /** What the status says after a half-power throw at the default 10° aim. */
@@ -156,7 +156,7 @@ describe("Keyboard throw", () => {
     game.focus();
 
     await holdSpace(user, 250);
-    act(() => vi.advanceTimersByTime(1000));
+    advanceTime(1000);
     await holdSpace(user, 500);
     watchUntilLanded();
 
@@ -168,7 +168,7 @@ describe("Keyboard throw", () => {
     game.focus();
 
     await user.keyboard("{ArrowUp>3/}ww[Space>]");
-    act(() => vi.advanceTimersByTime(400));
+    advanceTime(400);
 
     expect(document.body).not.toHaveTextContent(/°|%|degrees|power:|cm\b/i);
     expect(document.querySelector("[aria-valuenow]")).toBeNull();

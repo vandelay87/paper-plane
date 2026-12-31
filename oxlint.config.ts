@@ -1,4 +1,4 @@
-import { base, react, vitest } from "@akli-dev/oxlint-config";
+import { base, react, typeAware, vitest } from "@akli-dev/oxlint-config";
 import { defineConfig } from "oxlint";
 
 // These are "implementation-approximated" by the ECMAScript spec, so engines
@@ -31,7 +31,7 @@ const engineDependentMath = [
 ];
 
 export default defineConfig({
-  extends: [base, vitest],
+  extends: [base, typeAware, vitest],
   plugins: [],
   // Overrides can't hold settings, so the react layer's sit here.
   settings: react.settings,

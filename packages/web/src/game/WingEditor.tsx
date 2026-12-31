@@ -103,7 +103,7 @@ const WingEditor: FC<Props> = ({ design, problems, problemsId, onChange }) => {
     if (!step) return;
     event.preventDefault();
     const size = event.shiftKey ? SHIFT_STEP_MM : 1;
-    const from = design.wing[index]!;
+    const from = design.wing[index];
     moveTo(index, { x: from.x + step.dx * size, y: from.y + step.dy * size });
   };
 

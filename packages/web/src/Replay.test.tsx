@@ -1,9 +1,15 @@
 import { CALM_CONDITIONS, simulateFlight } from "@akli-dev/paper-plane";
-import { act, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { expectNoA11yViolations, mockSystemTheme, openAt } from "../tests/setup";
+import {
+  advanceTime,
+  expectNoA11yViolations,
+  mockSystemTheme,
+  openAt,
+  requestedUrl,
+} from "../tests/setup";
 import App from "./App";
 import { DEFAULT_DESIGN } from "./game/default-design";
 
@@ -59,7 +65,7 @@ const mockApi = (replays: Record<string, (Answer | Promise<Answer>)[]>) => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: Parameters<typeof fetch>[0]) => {
-      const url = new URL(String(input));
+      const url = requestedUrl(input);
       let reply: Answer | Promise<Answer> = {
         status: 404,
         body: { error: "no-entry" },
@@ -68,7 +74,7 @@ const mockApi = (replays: Record<string, (Answer | Promise<Answer>)[]>) => {
       if (url.pathname === "/paper-plane/entries") {
         reply = { status: 200, body: { entries: [entry(1), entry(2)] } };
       } else if (asked) {
-        const id = decodeURIComponent(asked[1]!);
+        const id = decodeURIComponent(asked[1]);
         replayCalls.push(id);
         const queue = replays[id] ?? [];
         reply = (queue.length > 1 ? queue.shift() : queue[0]) ?? reply;
@@ -145,7 +151,7 @@ describe("Replay", () => {
 
     await user.click(await watchButton("Pilot 1"));
     await screen.findByText("Replaying Pilot 1’s flight");
-    act(() => vi.advanceTimersByTime(FLIGHT.path.at(-1)!.t * 1000 + 100));
+    advanceTime(FLIGHT.path.at(-1)!.t * 1000 + 100);
 
     expect(screen.getByRole("status")).toHaveTextContent(
       `Pilot 1’s flight landed at ${FLIGHT.distance.toFixed(1)} m`,

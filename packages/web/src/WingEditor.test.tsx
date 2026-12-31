@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { expectNoA11yViolations, mockSystemTheme, openAt } from "../tests/setup";
+import { advanceTime, expectNoA11yViolations, mockSystemTheme, openAt } from "../tests/setup";
 import App from "./App";
 
 const setup = () => {
@@ -23,9 +23,9 @@ const flyAtHalfPower = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(flyIt());
   screen.getByRole("application", { name: /throw/i }).focus();
   await user.keyboard("[Space>]");
-  act(() => vi.advanceTimersByTime(500));
+  advanceTime(500);
   await user.keyboard("[/Space]");
-  act(() => vi.advanceTimersByTime(15_000));
+  advanceTime(15_000);
 };
 
 // The tests start from the default plane's half-wing: the leading edge from

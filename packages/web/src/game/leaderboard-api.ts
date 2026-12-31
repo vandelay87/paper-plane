@@ -12,8 +12,7 @@ import { isRecord } from "./local-store";
 // submission itself, so the client never sends a distance. Every call
 // resolves, never rejects: a failure is a value the game shows and plays on.
 
-const API_URL: string =
-  (import.meta.env.VITE_API_URL as string | undefined) ?? "https://api.akli.dev";
+const API_URL = import.meta.env.VITE_API_URL ?? "https://api.akli.dev";
 
 /** Why a leaderboard call did not succeed. */
 export type LeaderboardFailure =
@@ -85,7 +84,7 @@ const request = async (
 };
 
 const isCount = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= 1;
+  typeof value === "number" && Number.isInteger(value) && value >= 1;
 
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
@@ -192,17 +191,14 @@ export const fetchEntries = async (cursor?: string): Promise<LeaderboardResult<E
   const { entries, nextCursor } = result.value;
   const parsed = Array.isArray(entries) ? entries.map(entryFrom) : [null];
   if (
-    parsed.some((e) => e === null) ||
+    !parsed.every((e) => e !== null) ||
     (nextCursor !== undefined && typeof nextCursor !== "string")
   ) {
     return { ok: false, failure: { kind: "unavailable" } };
   }
   return {
     ok: true,
-    value: {
-      entries: parsed as Entry[],
-      nextCursor: typeof nextCursor === "string" ? nextCursor : null,
-    },
+    value: { entries: parsed, nextCursor: nextCursor ?? null },
   };
 };
 

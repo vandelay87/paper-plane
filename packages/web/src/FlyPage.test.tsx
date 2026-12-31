@@ -1,8 +1,8 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { expectNoA11yViolations, mockSystemTheme, openAt } from "../tests/setup";
+import { advanceTime, expectNoA11yViolations, mockSystemTheme, openAt } from "../tests/setup";
 import App from "./App";
 
 const wingPoint = (n: number) =>
@@ -11,16 +11,16 @@ const wingPoint = (n: number) =>
 const throwArea = () => screen.queryByRole("application", { name: /throw/i });
 
 // The right half of the silhouette; the left half mirrors it.
-const silhouette = () => screen.getAllByTestId("silhouette")[0]!.getAttribute("points");
+const silhouette = () => screen.getAllByTestId("silhouette")[0].getAttribute("points");
 
 // Throws play back in real time; see Throw.test.tsx for this fake clock.
 // Half a second of wind-up at the default aim flies the default plane 40.0 m.
 const throwAtHalfPower = async (user: ReturnType<typeof userEvent.setup>) => {
   throwArea()!.focus();
   await user.keyboard("[Space>]");
-  act(() => vi.advanceTimersByTime(500));
+  advanceTime(500);
   await user.keyboard("[/Space]");
-  act(() => vi.advanceTimersByTime(15_000));
+  advanceTime(15_000);
 };
 
 // Pushes the default wing's tip 10 mm further out.
@@ -110,9 +110,9 @@ describe("Fly page", () => {
 
     throwArea()!.focus();
     await user.keyboard("[Space>]");
-    act(() => vi.advanceTimersByTime(500));
+    advanceTime(500);
     await user.keyboard("[/Space]");
-    act(() => vi.advanceTimersByTime(1000));
+    advanceTime(1000);
     await user.click(screen.getByRole("link", { name: "Hangar" }));
     await user.click(screen.getByRole("link", { name: "Fly" }));
 

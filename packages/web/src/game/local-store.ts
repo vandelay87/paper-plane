@@ -54,12 +54,12 @@ const isInteger = (value: unknown): value is number => Number.isInteger(value);
 // out of range.
 const isEditableDesign = (value: unknown): value is Design => {
   if (!isRecord(value)) return false;
-  const validation = validateDesign(value as Design);
+  const validation = validateDesign(value);
   return validation.valid || validation.reasons.every(({ code }) => code !== "out-of-range");
 };
 
 const isFlyableDesign = (value: unknown): value is Design =>
-  isRecord(value) && validateDesign(value as Design).valid;
+  isRecord(value) && validateDesign(value).valid;
 
 /** The design the player was last editing, or null if none is stored. */
 export const loadDesign = (): Design | null => {
@@ -94,8 +94,13 @@ export type PersonalBest = {
   throw: Throw;
 };
 
-// A throw saved before release height existed was thrown from the shoulder.
-const isThrow = (value: unknown): value is Throw =>
+/** A throw as stored: one saved before release height existed has none. */
+type StoredThrow = Omit<Throw, "releaseHeight"> & { releaseHeight?: number };
+
+/** A personal best as stored, with how far its submission has got. */
+type StoredBest = Omit<PersonalBest, "throw"> & { throw: StoredThrow; submission?: unknown };
+
+const isStoredThrow = (value: unknown): value is StoredThrow =>
   isRecord(value) &&
   typeof value.angle === "number" &&
   Number.isFinite(value.angle) &&
@@ -103,13 +108,13 @@ const isThrow = (value: unknown): value is Throw =>
   (value.releaseHeight === undefined || isInteger(value.releaseHeight));
 
 // Only a design that can fly can have flown a personal best.
-const isPersonalBest = (value: unknown): value is PersonalBest =>
+const isStoredBest = (value: unknown): value is StoredBest =>
   isRecord(value) &&
   typeof value.distance === "number" &&
   Number.isFinite(value.distance) &&
   value.distance >= 0 &&
   isFlyableDesign(value.design) &&
-  isThrow(value.throw);
+  isStoredThrow(value.throw);
 
 const SUBMISSION_STATES = ["unsubmitted", "submitted", "refused"] as const;
 
@@ -124,13 +129,13 @@ const isSubmissionState = (value: unknown): value is SubmissionState =>
 
 /**
  * The personal best alone, without what is stored alongside it, and with a
- * release height even if it was saved before throws had one.
+ * release height: a throw saved without one was thrown from the shoulder.
  */
 const withoutSubmission = ({
   distance,
   design,
   throw: { angle, power, releaseHeight = SHOULDER_HEIGHT },
-}: PersonalBest): PersonalBest => ({
+}: StoredBest): PersonalBest => ({
   distance,
   design,
   throw: { angle, power, releaseHeight },
@@ -139,7 +144,7 @@ const withoutSubmission = ({
 /** The stored personal best, or null if the player has none. */
 export const loadPersonalBest = (): PersonalBest | null => {
   const stored = readJson(BEST_KEY);
-  return isPersonalBest(stored) ? withoutSubmission(stored) : null;
+  return isStoredBest(stored) ? withoutSubmission(stored) : null;
 };
 
 /**
@@ -149,8 +154,8 @@ export const loadPersonalBest = (): PersonalBest | null => {
  */
 export const loadUnsubmittedBest = (): PersonalBest | null => {
   const stored = readJson(BEST_KEY);
-  if (!isPersonalBest(stored)) return null;
-  const { submission } = stored as PersonalBest & { submission?: unknown };
+  if (!isStoredBest(stored)) return null;
+  const { submission } = stored;
   return isSubmissionState(submission) && submission !== "unsubmitted"
     ? null
     : withoutSubmission(stored);
