@@ -223,7 +223,7 @@ describe("golden flights", () => {
 
     // Checked before the fixture, so `pnpm goldens` (vitest -u) cannot
     // re-record changed physics under an unchanged version.
-    const drifted = driftedFlights(recorded as Goldens, current);
+    const drifted = driftedFlights(recorded, current);
     if (drifted.length > 0) {
       throw new Error(
         `Golden flights changed under simulation version ${SIMULATION_VERSION}:\n` +

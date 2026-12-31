@@ -45,7 +45,7 @@ describe("deriveSilhouette", () => {
   });
 
   it("gives the same silhouette for the same design every time", () => {
-    const copy: Design = JSON.parse(JSON.stringify(defaultDesign));
+    const copy: Design = { ...defaultDesign, wing: defaultDesign.wing.map((p) => ({ ...p })) };
     expect(deriveSilhouette(copy)).toEqual(deriveSilhouette(defaultDesign));
   });
 

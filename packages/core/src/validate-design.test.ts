@@ -252,10 +252,9 @@ describe("validateDesign", () => {
 
   describe("untrusted input", () => {
     // The server validates designs straight from submitted JSON.
-    const untrusted = (design: unknown): Design => design as Design;
 
     it("reports a missing wing instead of throwing", () => {
-      expect(validateDesign(untrusted({ ...defaultDesign, wing: undefined }))).toEqual({
+      expect(validateDesign({ ...defaultDesign, wing: undefined })).toEqual({
         valid: false,
         reasons: [{ code: "out-of-range", field: "wingPoints" }],
       });
@@ -263,14 +262,14 @@ describe("validateDesign", () => {
 
     it("reports a wing point that is not a point instead of throwing", () => {
       const wing = [...defaultDesign.wing.slice(0, 3), null];
-      expect(validateDesign(untrusted({ ...defaultDesign, wing }))).toEqual({
+      expect(validateDesign({ ...defaultDesign, wing })).toEqual({
         valid: false,
         reasons: [{ code: "out-of-range", field: "wing", point: 3 }],
       });
     });
 
     it("reports a non-number value instead of trusting it", () => {
-      expect(validateDesign(untrusted({ ...defaultDesign, noseFolds: "2" }))).toEqual({
+      expect(validateDesign({ ...defaultDesign, noseFolds: "2" })).toEqual({
         valid: false,
         reasons: [{ code: "out-of-range", field: "noseFolds" }],
       });

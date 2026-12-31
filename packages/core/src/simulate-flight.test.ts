@@ -3,7 +3,6 @@ import {
   simulateFlight,
   type Design,
   type Flight,
-  type FlightSample,
   type Throw,
 } from "@akli-dev/paper-plane";
 import { describe, expect, it } from "vitest";
@@ -178,7 +177,8 @@ describe("simulateFlight", () => {
 
     /** Metres per second the plane leaves the hand at, from the first step. */
     const releaseSpeed = (flight: Flight): number => {
-      const [start, next] = flight.path as [FlightSample, FlightSample];
+      const [start, next] = flight.path;
+      if (!start || !next) throw new Error("The flight has no first step.");
       return Math.hypot(next.x - start.x, next.y - start.y) / next.t;
     };
 
