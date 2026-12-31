@@ -1,5 +1,11 @@
 # @akli-dev/paper-plane
 
+## 0.4.0
+
+### Minor Changes
+
+- [#72](https://github.com/vandelay87/paper-plane/pull/72) [`ed5f9c6`](https://github.com/vandelay87/paper-plane/commit/ed5f9c6c93e4aae2303a9f2d019584fc3d7a4298) Thanks [@vandelay87](https://github.com/vandelay87)! - `validateDesign` now takes an `UntrustedDesign`, a design whose fields may hold anything, so a parsed JSON object can be checked without a cast. The same designs are valid as before; the one difference in the reasons is that a `noseFolds` that is not a number is only reported as out of range, and no longer counted towards the paper budget. The `UntrustedDesign` type is exported. `paperUsage` now needs only a design's `wing` and `noseFolds`.
+
 ## 0.3.0
 
 ### Minor Changes
