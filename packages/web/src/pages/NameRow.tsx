@@ -1,20 +1,22 @@
-import { Button, Input } from '@akli-dev/ui'
-import { useState, type FC, type FormEvent } from 'react'
-import type { PersonalBest } from '../game/local-store'
-import type { Leaderboard } from '../game/use-leaderboard'
-import styles from './NameRow.module.css'
+import { Button, Input } from "@akli-dev/ui";
+import { useState, type FC, type FormEvent } from "react";
 
-type Props = { best: PersonalBest | null; leaderboard: Leaderboard }
+import type { PersonalBest } from "../game/local-store";
+import type { Leaderboard } from "../game/use-leaderboard";
+
+import styles from "./NameRow.module.css";
+
+type Props = { best: PersonalBest | null; leaderboard: Leaderboard };
 
 const NOTICES = {
   unavailable:
-    'The leaderboard can’t be reached right now. Your personal best is saved on this device.',
-  'rate-limited':
-    'The leaderboard is busy. Your personal best is saved on this device; try again in a minute.',
-} as const
+    "The leaderboard can’t be reached right now. Your personal best is saved on this device.",
+  "rate-limited":
+    "The leaderboard is busy. Your personal best is saved on this device; try again in a minute.",
+} as const;
 
-const NAME_ID = 'display-name'
-const NAME_ERROR_ID = 'display-name-error'
+const NAME_ID = "display-name";
+const NAME_ERROR_ID = "display-name-error";
 
 /**
  * One quiet row above the throw area: the personal best, where it stands on
@@ -32,27 +34,27 @@ const NameRow: FC<Props> = ({ best, leaderboard }) => {
     startRename,
     cancelRename,
     retry,
-  } = leaderboard
-  const [typed, setTyped] = useState('')
-  const joining = displayName === null
-  const editing = joining || renaming
+  } = leaderboard;
+  const [typed, setTyped] = useState("");
+  const joining = displayName === null;
+  const editing = joining || renaming;
 
   const onSubmit = (event: FormEvent) => {
-    event.preventDefault()
-    void chooseName(typed)
-  }
+    event.preventDefault();
+    void chooseName(typed);
+  };
 
   const openRename = () => {
-    setTyped(displayName ?? '')
-    startRename()
-  }
+    setTyped(displayName ?? "");
+    startRename();
+  };
 
   return (
     <section className={styles.section} aria-label="Leaderboard">
       <div className={styles.row}>
         <span>
           {best === null
-            ? 'Throw to set a personal best'
+            ? "Throw to set a personal best"
             : `Personal best ${best.distance.toFixed(1)} m`}
         </span>
         <span aria-hidden="true">·</span>
@@ -66,16 +68,14 @@ const NameRow: FC<Props> = ({ best, leaderboard }) => {
                 id={NAME_ID}
                 name="displayName"
                 value={typed}
-                placeholder={joining ? 'Your name' : undefined}
+                placeholder={joining ? "Your name" : undefined}
                 autoComplete="nickname"
                 invalid={nameError !== null}
                 ariaDescribedBy={nameError !== null ? NAME_ERROR_ID : undefined}
                 onChange={(event) => setTyped(event.target.value)}
               />
             </div>
-            <Button type="submit">
-              {joining ? 'Join leaderboard' : 'Save'}
-            </Button>
+            <Button type="submit">{joining ? "Join leaderboard" : "Save"}</Button>
             {!joining && (
               <Button variant="outline" onClick={cancelRename}>
                 Cancel
@@ -110,13 +110,12 @@ const NameRow: FC<Props> = ({ best, leaderboard }) => {
             {`Rank ${standing.rank} on the leaderboard`}
           </span>
         )}
-        {notice === 'rejected' && (
+        {notice === "rejected" && (
           <p className={styles.notice}>
-            The leaderboard couldn’t accept this personal best. It is still
-            saved on this device.
+            The leaderboard couldn’t accept this personal best. It is still saved on this device.
           </p>
         )}
-        {(notice === 'unavailable' || notice === 'rate-limited') && (
+        {(notice === "unavailable" || notice === "rate-limited") && (
           <p className={styles.notice}>
             {NOTICES[notice]}
             <Button variant="outline" size="sm" onClick={retry}>
@@ -125,17 +124,17 @@ const NameRow: FC<Props> = ({ best, leaderboard }) => {
           </p>
         )}
       </div>
-      {notice === 'reload' && (
+      {notice === "reload" && (
         <p role="alert" className={styles.notice}>
-          A new version of Paper Plane is out, so your personal best wasn’t
-          submitted. Please reload to keep playing on the leaderboard.
+          A new version of Paper Plane is out, so your personal best wasn’t submitted. Please reload
+          to keep playing on the leaderboard.
           <Button size="sm" onClick={() => window.location.reload()}>
             Reload
           </Button>
         </p>
       )}
     </section>
-  )
-}
+  );
+};
 
-export default NameRow
+export default NameRow;

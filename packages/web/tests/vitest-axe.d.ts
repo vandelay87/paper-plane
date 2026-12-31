@@ -6,11 +6,11 @@
 // bridge, `vitest-axe/extend-expect`'s augmentation is inert under Vitest 4
 // and `toHaveNoViolations` doesn't type-check even though it works at
 // runtime (registered via `expect.extend` in tests/setup.ts).
-import type { AxeMatchers } from 'vitest-axe/matchers'
+import type { AxeMatchers } from "vitest-axe/matchers";
 
-declare module 'vitest' {
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unused-vars
+declare module "vitest" {
+  // oxlint-disable-next-line typescript/no-empty-object-type
   interface Assertion<T = unknown> extends AxeMatchers {}
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  // oxlint-disable-next-line typescript/no-empty-object-type
   interface AsymmetricMatchersContaining extends AxeMatchers {}
 }

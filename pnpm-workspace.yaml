@@ -5,4 +5,4 @@ allowBuilds:
   esbuild: true
 
 minimumReleaseAgeExclude:
-  - '@akli-dev/ui@2.5.0'
+  - "@akli-dev/*"

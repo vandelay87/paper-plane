@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "sortImports": true,
+  "ignorePatterns": [
+    "pnpm-lock.yaml",
+    "CHANGELOG.md",
+    ".changeset/*.md",
+    "packages/core/src/golden-flights.json",
+    "packages/web/public/favicon/"
+  ]
+}

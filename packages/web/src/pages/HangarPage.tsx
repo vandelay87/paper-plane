@@ -1,25 +1,27 @@
-import { Button } from '@akli-dev/ui'
-import type { FC } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { validateDesign, type Design } from '@akli-dev/paper-plane'
-import { describeProblems } from '../game/design-problems'
-import type { PersonalBest } from '../game/local-store'
-import WingEditor from '../game/WingEditor'
-import styles from './HangarPage.module.css'
-import Page from './Page'
+import { validateDesign, type Design } from "@akli-dev/paper-plane";
+import { Button } from "@akli-dev/ui";
+import type { FC } from "react";
+import { useNavigate } from "react-router-dom";
 
-const PROBLEMS_ID = 'design-problems'
+import { describeProblems } from "../game/design-problems";
+import type { PersonalBest } from "../game/local-store";
+import WingEditor from "../game/WingEditor";
+import Page from "./Page";
+
+import styles from "./HangarPage.module.css";
+
+const PROBLEMS_ID = "design-problems";
 
 type Props = {
-  design: Design
-  best: PersonalBest | null
-  onChange: (design: Design) => void
-}
+  design: Design;
+  best: PersonalBest | null;
+  onChange: (design: Design) => void;
+};
 
 /** Where the plane is designed: the wing outline, folds and paper budget. */
 const HangarPage: FC<Props> = ({ design, best, onChange }) => {
-  const navigate = useNavigate()
-  const validation = validateDesign(design)
+  const navigate = useNavigate();
+  const validation = validateDesign(design);
 
   return (
     <Page heading="Hangar">
@@ -33,7 +35,7 @@ const HangarPage: FC<Props> = ({ design, best, onChange }) => {
         <Button
           disabled={!validation.valid}
           ariaDescribedBy={validation.valid ? undefined : PROBLEMS_ID}
-          onClick={() => navigate('/')}
+          onClick={() => navigate("/")}
         >
           Fly it
         </Button>
@@ -46,7 +48,7 @@ const HangarPage: FC<Props> = ({ design, best, onChange }) => {
         </Button>
       </div>
     </Page>
-  )
-}
+  );
+};
 
-export default HangarPage
+export default HangarPage;

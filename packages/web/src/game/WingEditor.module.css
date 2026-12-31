@@ -55,7 +55,7 @@
 }
 
 .point::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 14px;
   border-radius: 50%;
