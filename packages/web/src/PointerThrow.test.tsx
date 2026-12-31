@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { mockSystemTheme } from "../tests/setup";
+import { advanceTime, mockSystemTheme } from "../tests/setup";
 import App from "./App";
 
 // Flights play back in real time on a fake clock, as in Throw.test.tsx.
@@ -62,7 +62,7 @@ const flick = (
 };
 
 const watchUntilLanded = () => {
-  act(() => vi.advanceTimersByTime(15_000));
+  advanceTime(15_000);
 };
 
 describe("Pointer throw", () => {
@@ -101,7 +101,7 @@ describe("Pointer throw", () => {
     const { stage } = setup();
 
     flick(stage);
-    act(() => vi.advanceTimersByTime(1000));
+    advanceTime(1000);
     pointer(stage, "pointerdown", { x: 200, y: 300, t: 2000 });
     pointer(stage, "pointerup", { x: 200, y: 300, t: 2080 });
     watchUntilLanded();
@@ -128,7 +128,7 @@ describe("Pointer throw", () => {
 
     stage.focus();
     await user.keyboard("[Space>]");
-    act(() => vi.advanceTimersByTime(500));
+    advanceTime(500);
     await user.keyboard("[/Space]");
     watchUntilLanded();
 
@@ -141,7 +141,7 @@ describe("Pointer throw", () => {
 
     flick(stage, { release: false });
     await user.keyboard("[Space>]");
-    act(() => vi.advanceTimersByTime(500));
+    advanceTime(500);
     await user.keyboard("[/Space]");
     watchUntilLanded();
 

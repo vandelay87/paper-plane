@@ -89,7 +89,7 @@ const Game: FC<Props> = ({ design, onAttempt }) => {
   // the exact power is never shown.
   useEffect(() => {
     const meter = meterRef.current;
-    if (!charging || !meter) return;
+    if (!charging || !meter) return undefined;
     let frame = requestAnimationFrame(function update() {
       const start = chargeStartRef.current ?? performance.now();
       meter.style.transform = `scaleX(${powerAfter(performance.now() - start) / 100})`;

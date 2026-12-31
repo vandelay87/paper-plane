@@ -1,3 +1,4 @@
+import { isRecord } from "./is-record.js";
 import type { Throw } from "./types.js";
 
 /**
@@ -33,12 +34,8 @@ const isOnSteps = (value: unknown, key: keyof Throw): boolean => {
  * Whether an untrusted value is a throw with every value on its steps and in
  * its range, as the game can make one.
  */
-export const isValidThrow = (value: unknown): value is Throw => {
-  if (typeof value !== "object" || value === null) return false;
-  const candidate = value as Record<string, unknown>;
-  return (
-    isOnSteps(candidate.angle, "angle") &&
-    isOnSteps(candidate.power, "power") &&
-    isOnSteps(candidate.releaseHeight, "releaseHeight")
-  );
-};
+export const isValidThrow = (value: unknown): value is Throw =>
+  isRecord(value) &&
+  isOnSteps(value.angle, "angle") &&
+  isOnSteps(value.power, "power") &&
+  isOnSteps(value.releaseHeight, "releaseHeight");

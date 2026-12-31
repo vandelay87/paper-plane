@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, expect, vi } from "vitest";
 import { configureAxe } from "vitest-axe";
 import * as matchers from "vitest-axe/matchers";
@@ -49,6 +50,31 @@ export const mockSystemTheme = (prefersDark: boolean): void => {
 export const expectNoA11yViolations = async (container: Element): Promise<void> => {
   expect(await axe(container)).toHaveNoViolations();
 };
+
+/** Runs the fake clock on by `ms`, and lets React draw what that changes. */
+export const advanceTime = (ms: number): void => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
+
+/**
+ * Throws with `ms` of wind-up on the keyboard, and watches until the plane
+ * lands. Throws play back in real time; see Throw.test.tsx for the fake
+ * clock this needs. At the default aim, a quarter second flies the default
+ * plane 28.1 m and half a second flies it 40.0 m.
+ */
+export const throwFor = async (user: UserEvent, ms: number): Promise<void> => {
+  screen.getByRole("application", { name: /throw/i }).focus();
+  await user.keyboard("[Space>]");
+  advanceTime(ms);
+  await user.keyboard("[/Space]");
+  advanceTime(15_000);
+};
+
+/** The URL a mocked `fetch` was asked for. */
+export const requestedUrl = (input: Parameters<typeof fetch>[0]): URL =>
+  new URL(input instanceof Request ? input.url : input);
 
 /** Opens the game at a path, as following a link from elsewhere would. */
 export const openAt = (path: string): void => {

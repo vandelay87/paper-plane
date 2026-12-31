@@ -35,7 +35,7 @@ const HangarPage: FC<Props> = ({ design, best, onChange }) => {
         <Button
           disabled={!validation.valid}
           ariaDescribedBy={validation.valid ? undefined : PROBLEMS_ID}
-          onClick={() => navigate("/")}
+          onClick={() => void navigate("/")}
         >
           Fly it
         </Button>

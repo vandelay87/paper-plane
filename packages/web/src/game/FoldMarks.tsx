@@ -19,7 +19,7 @@ const ELEVATOR_STROKE_PER_DEGREE_PX = 0.4;
  * straight back face sideways, so neither counts.
  */
 const trailingEdges = (wing: WingPoint[]): [WingPoint, WingPoint][] => {
-  const edges = wing.map((p, i): [WingPoint, WingPoint] => [p, wing[(i + 1) % wing.length]!]);
+  const edges = wing.map((p, i): [WingPoint, WingPoint] => [p, wing[(i + 1) % wing.length]]);
   // Twice the signed area: its sign says which way round the outline runs,
   // and so which side of each edge is outside.
   const winding = Math.sign(edges.reduce((sum, [p, q]) => sum + p.x * q.y - q.x * p.y, 0));

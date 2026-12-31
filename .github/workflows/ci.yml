@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   # Runs for both packages: root lint and format cover the whole workspace,
-  # and typecheck, test and build run `pnpm -r` over core and web.
+  # and typecheck, test and build run `pnpm -r` over core and web. Typecheck
+  # also covers the root config files.
   check:
     runs-on: ubuntu-latest
 

@@ -43,13 +43,10 @@ describe("Favicons", () => {
   it("serves every icon the web manifest lists", () => {
     const manifest = manifests["../public/favicon/site.webmanifest"];
     expect(manifest).toBeDefined();
-    const icons: { src: string }[] = JSON.parse(manifest).icons;
+    const icons = ["/favicon/android-chrome-192x192.png", "/favicon/android-chrome-512x512.png"];
 
-    expect(icons.map((icon) => icon.src)).toEqual([
-      "/favicon/android-chrome-192x192.png",
-      "/favicon/android-chrome-512x512.png",
-    ]);
-    for (const { src } of icons) expect(publicFiles).toContain(src);
+    expect(JSON.parse(manifest)).toMatchObject({ icons: icons.map((src) => ({ src })) });
+    for (const src of icons) expect(publicFiles).toContain(src);
   });
 
   it("serves /favicon.ico at the root, which browsers fetch without asking the page", () => {

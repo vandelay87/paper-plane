@@ -3,7 +3,7 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { expectNoA11yViolations, mockSystemTheme } from "../tests/setup";
+import { expectNoA11yViolations, mockSystemTheme, requestedUrl, throwFor } from "../tests/setup";
 import App from "./App";
 import { DEFAULT_DESIGN } from "./game/default-design";
 
@@ -19,14 +19,14 @@ const mockApi = (routes: Partial<Record<string, Reply[]>> = {}) => {
   const calls: { route: string; body: unknown }[] = [];
   const fetchMock = vi.fn(
     async (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
-      const url = new URL(String(input));
+      const url = requestedUrl(input);
       const method = init?.method ?? "GET";
       const path = url.pathname.replace(/[0-9a-f-]{36}/, ":id");
       const route = `${method} ${path}`;
-      const body: unknown = init?.body ? JSON.parse(String(init.body)) : undefined;
+      const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
       calls.push({ route, body });
       const queue = routes[route] ?? [{ status: 404, body: { error: "no-entry" } }];
-      const reply = await (queue.length > 1 ? queue.shift()! : queue[0]!);
+      const reply = await (queue.length > 1 ? queue.shift()! : queue[0]);
       if (reply === "offline") throw new TypeError("Failed to fetch");
       return new Response(JSON.stringify(reply.body ?? {}), {
         status: reply.status,
@@ -41,17 +41,6 @@ const mockApi = (routes: Partial<Record<string, Reply[]>> = {}) => {
 const SUBMIT = "POST /paper-plane/submissions";
 const RENAME = "PUT /paper-plane/players/:id/name";
 const STANDING = "GET /paper-plane/players/:id";
-
-// Throws play back in real time; see Throw.test.tsx for this fake clock.
-// Half a second of wind-up at the default aim flies the default plane 40.0 m,
-// a quarter second 28.1 m.
-const throwFor = async (user: ReturnType<typeof userEvent.setup>, ms: number) => {
-  screen.getByRole("application", { name: /throw/i }).focus();
-  await user.keyboard("[Space>]");
-  act(() => vi.advanceTimersByTime(ms));
-  await user.keyboard("[/Space]");
-  act(() => vi.advanceTimersByTime(15_000));
-};
 
 const nameField = () => screen.getByRole("textbox", { name: /display name/i });
 const nameFieldOrNull = () => screen.queryByRole("textbox", { name: /display name/i });
@@ -233,13 +222,13 @@ describe("Leaderboard submission", () => {
 
     expect(await screen.findByText(/#4 as/)).toBeInTheDocument();
     const [submission] = api.submissions();
-    expect(submission!.body).toMatchObject({
+    expect(submission.body).toMatchObject({
       playerId: localStorage.getItem("paper-plane:player-id"),
       displayName: "Ace Pilot",
       design: { noseFolds: 3 },
       throw: {
-        power: expect.any(Number),
-        angle: expect.any(Number),
+        power: expect.any(Number) as unknown,
+        angle: expect.any(Number) as unknown,
         releaseHeight: 140,
       },
       simulationVersion: SIMULATION_VERSION,
@@ -428,7 +417,7 @@ describe("Leaderboard submission", () => {
       expect(screen.queryByRole("alert")).toBeNull();
       expect(screen.getByText(/^personal best/i)).toHaveTextContent("40.0 m");
       expect(JSON.parse(localStorage.getItem("paper-plane:best")!)).toMatchObject({
-        distance: expect.closeTo(40, 1),
+        distance: expect.closeTo(40, 1) as unknown,
       });
 
       // Still playable: another throw flies and lands as usual.
@@ -748,10 +737,10 @@ describe("An unsubmitted personal best on load", () => {
     await settle();
 
     expect(api.submissions()).toHaveLength(2);
-    expect(api.submissions()[1]!.body).toMatchObject({
-      throw: { power: expect.any(Number) },
+    expect(api.submissions()[1].body).toMatchObject({
+      throw: { power: expect.any(Number) as unknown },
     });
-    expect(api.submissions()[1]!.body).not.toMatchObject({
+    expect(api.submissions()[1].body).not.toMatchObject({
       throw: BEST.throw,
     });
   });

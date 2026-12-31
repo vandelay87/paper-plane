@@ -77,17 +77,20 @@ describe("FlightRenderer", () => {
     // A canvas with size and a 2D context that accepts every call, so the
     // frames are drawn rather than skipped.
     const calls = new Set<string>();
-    const context = new Proxy({} as CanvasRenderingContext2D, {
-      get:
-        (_, name) =>
-        (...args: unknown[]) => {
-          calls.add(String(name));
-          return args;
-        },
-      set: () => true,
-    });
+    const context = new Proxy(
+      {},
+      {
+        get:
+          (_, name) =>
+          (...args: unknown[]) => {
+            calls.add(String(name));
+            return args;
+          },
+        set: () => true,
+      },
+    );
     const drawable = document.createElement("canvas");
-    drawable.getContext = (() => context) as unknown as typeof drawable.getContext;
+    Object.defineProperty(drawable, "getContext", { value: () => context });
     drawable.getBoundingClientRect = () => new DOMRect(0, 0, 400, 300);
     document.body.append(drawable);
     const drawing = new FlightRenderer(drawable);

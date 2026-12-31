@@ -16,11 +16,11 @@ This is a pnpm workspace with two packages:
 ```sh
 pnpm install
 pnpm dev          # web dev server
-pnpm lint         # Oxlint, failing on warnings
+pnpm lint         # Oxlint, type-aware rules included, failing on warnings
 pnpm lint:fix     # Oxlint with fixes
 pnpm format       # Oxfmt, writing changes
 pnpm check:format # Oxfmt in check mode
-pnpm typecheck    # both packages
+pnpm typecheck    # both packages and the root config
 pnpm test         # both packages
 pnpm build        # both packages
 ```

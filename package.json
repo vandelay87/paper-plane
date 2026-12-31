@@ -8,7 +8,7 @@
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "check:format": "oxfmt --check",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "tsc --noEmit && pnpm -r typecheck",
     "test": "pnpm -r test",
     "build": "pnpm -r build",
     "changeset": "changeset",
@@ -21,6 +21,7 @@
     "oxfmt": "^0.85.0",
     "oxlint": "^1.100.0",
     "oxlint-plugin-eslint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "typescript": "^6.0.3",
     "vitest": "^4.1.12"
   },

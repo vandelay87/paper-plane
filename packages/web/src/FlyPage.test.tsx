@@ -1,8 +1,14 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { expectNoA11yViolations, mockSystemTheme, openAt } from "../tests/setup";
+import {
+  advanceTime,
+  expectNoA11yViolations,
+  mockSystemTheme,
+  openAt,
+  throwFor,
+} from "../tests/setup";
 import App from "./App";
 
 const wingPoint = (n: number) =>
@@ -11,17 +17,7 @@ const wingPoint = (n: number) =>
 const throwArea = () => screen.queryByRole("application", { name: /throw/i });
 
 // The right half of the silhouette; the left half mirrors it.
-const silhouette = () => screen.getAllByTestId("silhouette")[0]!.getAttribute("points");
-
-// Throws play back in real time; see Throw.test.tsx for this fake clock.
-// Half a second of wind-up at the default aim flies the default plane 40.0 m.
-const throwAtHalfPower = async (user: ReturnType<typeof userEvent.setup>) => {
-  throwArea()!.focus();
-  await user.keyboard("[Space>]");
-  act(() => vi.advanceTimersByTime(500));
-  await user.keyboard("[/Space]");
-  act(() => vi.advanceTimersByTime(15_000));
-};
+const silhouette = () => screen.getAllByTestId("silhouette")[0].getAttribute("points");
 
 // Pushes the default wing's tip 10 mm further out.
 const widenWing = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -87,7 +83,7 @@ describe("Fly page", () => {
     cleanup();
     openAt("/");
     render(<App />);
-    await throwAtHalfPower(user);
+    await throwFor(user, 500);
 
     expect(screen.getByRole("status")).toHaveTextContent(/last throw/i);
     expect(screen.getByRole("status")).not.toHaveTextContent("40.0 m");
@@ -98,7 +94,7 @@ describe("Fly page", () => {
     render(<App />);
     expect(screen.queryByRole("link", { name: /tweak your plane/i })).not.toBeInTheDocument();
 
-    await throwAtHalfPower(user);
+    await throwFor(user, 500);
     await user.click(screen.getByRole("link", { name: /tweak your plane/i }));
 
     expect(screen.getByRole("heading", { level: 1, name: "Hangar" })).toBeInTheDocument();
@@ -110,9 +106,9 @@ describe("Fly page", () => {
 
     throwArea()!.focus();
     await user.keyboard("[Space>]");
-    act(() => vi.advanceTimersByTime(500));
+    advanceTime(500);
     await user.keyboard("[/Space]");
-    act(() => vi.advanceTimersByTime(1000));
+    advanceTime(1000);
     await user.click(screen.getByRole("link", { name: "Hangar" }));
     await user.click(screen.getByRole("link", { name: "Fly" }));
 
@@ -150,7 +146,7 @@ describe("Fly page", () => {
       const user = userEvent.setup();
       localStorage.removeItem("paper-plane:design");
       render(<App />);
-      await throwAtHalfPower(user);
+      await throwFor(user, 500);
       cleanup();
       localStorage.setItem("paper-plane:design", JSON.stringify(detached));
 
@@ -183,7 +179,7 @@ describe("Fly page", () => {
   it("has no detectable accessibility violations after a throw", async () => {
     const user = userEvent.setup();
     const { container } = render(<App />);
-    await throwAtHalfPower(user);
+    await throwFor(user, 500);
 
     await expectNoA11yViolations(container);
   });
