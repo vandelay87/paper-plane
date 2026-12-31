@@ -175,7 +175,7 @@ const Game: FC<Props> = ({ design, onAttempt }) => {
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     const gesture = gestureRef.current;
     if (!gesture || event.pointerId !== gesture.pointerId) return;
-    const last = gesture.samples[gesture.samples.length - 1];
+    const last = gesture.samples[gesture.samples.length - 1]!;
     const area = event.currentTarget.getBoundingClientRect();
     const releasedAt = toSample(event.nativeEvent, area);
     if (releasedAt.t > last.t) gesture.samples.push(releasedAt);

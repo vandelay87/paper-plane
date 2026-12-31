@@ -74,7 +74,7 @@ const sampleLikeAMouse = (flick?: Flick): PointerSample[] => {
   const { at, duration } = gesture(flick);
   const gaps = [7, 9, 8, 6, 10, 8];
   const samples: PointerSample[] = [];
-  for (let t = 0, i = 0; t < duration; t += gaps[i++ % gaps.length]) {
+  for (let t = 0, i = 0; t < duration; t += gaps[i++ % gaps.length]!) {
     samples.push(at(t));
   }
   samples.push(at(duration));
@@ -157,7 +157,7 @@ describe("flickToThrow", () => {
     it("ignores a release reported where the pointer last moved", () => {
       // Browsers usually report the release at the last move's position.
       const flick = sampleAt(120, { lift: 30, direction: 40 });
-      const last = flick[flick.length - 1];
+      const last = flick[flick.length - 1]!;
       const released = [...flick, { ...last, t: last.t + 4 }];
 
       expect(flickToThrow(released, shoulder)?.releaseHeight).toBe(170);
@@ -200,7 +200,7 @@ describe("flickToThrow", () => {
       // A flick, then the pointer rests in place (sending no events) for a
       // fifth of a second before release.
       const flick = sampleAt(120);
-      const rest = flick[flick.length - 1];
+      const rest = flick[flick.length - 1]!;
       expect(flickToThrow([...flick, { ...rest, t: rest.t + 200 }], shoulder)).toBeNull();
     });
   });

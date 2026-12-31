@@ -57,10 +57,13 @@ type FlickMeasurement = {
   speed: number;
 };
 
-/** Measures a gesture as if it ended at its last sample. */
+/**
+ * Measures a gesture as if it ended at its last sample. A gesture always has
+ * at least one sample, the press.
+ */
 const measure = (samples: PointerSample[]): FlickMeasurement => {
-  const press = samples[0];
-  const windowStart = samples[samples.length - 1].t - VELOCITY_WINDOW_MS;
+  const press = samples[0]!;
+  const windowStart = samples[samples.length - 1]!.t - VELOCITY_WINDOW_MS;
   // The wind-up only counts before the flick window, so the flick itself
   // cannot supply it.
   let windUp = 0;
@@ -73,13 +76,13 @@ const measure = (samples: PointerSample[]): FlickMeasurement => {
   // pointer last moved, is no turn.
   let flickStart = samples.length - 1;
   while (flickStart > 0) {
-    const before = samples[flickStart - 1];
-    const after = samples[flickStart];
+    const before = samples[flickStart - 1]!;
+    const after = samples[flickStart]!;
     const samePlace = before.x === after.x && before.y === after.y;
     if (before.x >= after.x && !samePlace) break;
     flickStart--;
   }
-  const lift = press.y - samples[flickStart].y;
+  const lift = press.y - samples[flickStart]!.y;
   // A pointer resting before release leaves too few samples in the window to
   // fit, which reads as no speed at all.
   const recent = samples.filter((p) => p.t >= windowStart);
@@ -127,8 +130,8 @@ export type FlickPreview = {
 
 /** Feedback for a gesture still in progress, from the press to now. */
 export const flickPreview = (samples: PointerSample[], reach: Reach): FlickPreview => {
-  const press = samples[0];
-  const last = samples[samples.length - 1];
+  const press = samples[0]!;
+  const last = samples[samples.length - 1]!;
   const measured = measure(samples);
   const back = Math.max(0, press.x - last.x);
   return {

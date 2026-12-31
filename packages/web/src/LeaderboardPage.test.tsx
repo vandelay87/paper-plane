@@ -98,12 +98,12 @@ describe("Leaderboard page", () => {
 
     expect(await screen.findByText("Pilot 1")).toBeInTheDocument();
     expect(rows()).toHaveLength(10);
-    const first = within(rows()[0]);
+    const first = within(rows()[0]!);
     expect(first.getByRole("rowheader", { name: "1" })).toBeInTheDocument();
     expect(first.getByText("Pilot 1")).toBeInTheDocument();
     expect(first.getByText("99.5 m")).toBeInTheDocument();
     expect(first.getByRole("img", { name: /plane/i })).toBeInTheDocument();
-    expect(within(rows()[9]).getByText("Pilot 10")).toBeInTheDocument();
+    expect(within(rows()[9]!).getByText("Pilot 10")).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
@@ -121,7 +121,7 @@ describe("Leaderboard page", () => {
 
     expect(await screen.findByText("Pilot 14")).toBeInTheDocument();
     expect(rows()).toHaveLength(14);
-    expect(within(rows()[10]).getByText("Pilot 11")).toBeInTheDocument();
+    expect(within(rows()[10]!).getByText("Pilot 11")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(/14 entries/i);
     expect(screen.queryByRole("button", { name: /show more/i })).not.toBeInTheDocument();
     expect(api.listCalls).toEqual(["", "p2"]);
@@ -154,7 +154,7 @@ describe("Leaderboard page", () => {
     await user.click(screen.getByRole("button", { name: /show more/i }));
     await screen.findByText("Pilot 20");
     expect(screen.queryByRole("table", { name: /your entry/i })).not.toBeInTheDocument();
-    const own = rows()[16];
+    const own = rows()[16]!;
     expect(own).toHaveAttribute("aria-current", "true");
     expect(within(own).getByText(/\(you\)/i)).toBeInTheDocument();
     expect(rows().filter((row) => row.hasAttribute("aria-current"))).toHaveLength(1);

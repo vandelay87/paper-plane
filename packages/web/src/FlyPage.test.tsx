@@ -17,7 +17,7 @@ const wingPoint = (n: number) =>
 const throwArea = () => screen.queryByRole("application", { name: /throw/i });
 
 // The right half of the silhouette; the left half mirrors it.
-const silhouette = () => screen.getAllByTestId("silhouette")[0].getAttribute("points");
+const silhouette = () => screen.getAllByTestId("silhouette")[0]!.getAttribute("points");
 
 // Pushes the default wing's tip 10 mm further out.
 const widenWing = async (user: ReturnType<typeof userEvent.setup>) => {
