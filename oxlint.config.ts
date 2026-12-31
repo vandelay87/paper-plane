@@ -31,11 +31,10 @@ const engineDependentMath = [
 ];
 
 export default defineConfig({
-  // The react layer sits here rather than in a web-only override because an
-  // override drops the react rules that the categories turn on, such as
-  // jsx-key. Core has no React code for it to report.
-  extends: [base, react, vitest],
+  extends: [base, vitest],
   plugins: [],
+  // Overrides can't hold settings, so the react layer's sit here.
+  settings: react.settings,
   jsPlugins: [{ name: "eslint-js", specifier: "oxlint-plugin-eslint" }],
   overrides: [
     {
@@ -95,6 +94,13 @@ export default defineConfig({
         "no-restricted-properties": "off",
         "eslint-js/no-restricted-syntax": "off",
       },
+    },
+    {
+      // List only the layer's own plugins: repeating the other layers' here
+      // turns off the react rules that come from the categories, like jsx-key.
+      files: ["packages/web/**/*.{ts,tsx}"],
+      plugins: react.plugins,
+      rules: react.rules,
     },
     {
       files: ["packages/web/{src,tests}/**/*.{ts,tsx}"],
