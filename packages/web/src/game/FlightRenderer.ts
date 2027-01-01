@@ -79,6 +79,9 @@ type Winding = {
   angle: number | null;
 };
 
+/** The points a paper strip runs through, on screen: at least its start. */
+type Strip = [start: [number, number], ...rest: [number, number][]];
+
 type Playback = {
   flight: Flight;
   startedAt: number;
@@ -103,18 +106,22 @@ const readPalette = (): Palette => {
   };
 };
 
-/** The flight's pose `seconds` after the throw, between path samples. */
+/**
+ * The flight's pose `seconds` after the throw, between path samples. A path
+ * always has at least the sample at the throw.
+ */
 const poseAt = (path: FlightSample[], seconds: number): FlightSample => {
   let low = 0;
   let high = path.length - 1;
-  if (seconds >= path[high].t) return path[high];
+  const last = path[high]!;
+  if (seconds >= last.t) return last;
   while (high - low > 1) {
     const mid = (low + high) >> 1;
-    if (path[mid].t <= seconds) low = mid;
+    if (path[mid]!.t <= seconds) low = mid;
     else high = mid;
   }
-  const before = path[low];
-  const after = path[high];
+  const before = path[low]!;
+  const after = path[high]!;
   const fraction = (seconds - before.t) / (after.t - before.t);
   const between = (from: number, to: number): number => from + (to - from) * fraction;
   return {
@@ -200,7 +207,7 @@ export class FlightRenderer {
     this.winding = null;
     this.held = false;
     this.playback = { flight, startedAt: performance.now(), onEnd };
-    this.pose = flight.path[0];
+    this.pose = flight.path[0]!;
     this.trail = [];
     this.requestDraw();
   }
@@ -249,7 +256,7 @@ export class FlightRenderer {
       const elapsed = (performance.now() - playback.startedAt) / 1000;
       this.pose = poseAt(path, elapsed);
       this.trail = path.filter((sample) => sample.t < elapsed);
-      if (elapsed >= path[path.length - 1].t) {
+      if (elapsed >= path[path.length - 1]!.t) {
         this.playback = null;
         playback.onEnd();
       } else {
@@ -477,11 +484,7 @@ export class FlightRenderer {
    * paper, so strips sharing a joint, like the legs at the hip, merge into
    * one piece instead of one outline cutting across the other.
    */
-  private drawPaperStrips(
-    ctx: CanvasRenderingContext2D,
-    strips: [number, number][][],
-    width: number,
-  ): void {
+  private drawPaperStrips(ctx: CanvasRenderingContext2D, strips: Strip[], width: number): void {
     const paperWidth = Math.max(1.5, width);
     ctx.save();
     ctx.lineCap = "round";

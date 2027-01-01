@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -51,11 +51,17 @@ describe("Page navigation", () => {
     await user.click(navLink("Hangar"));
     navLink("Hangar").focus();
 
+    // History moves finish after act returns, and the heading shows just before
+    // it takes focus, so wait for the focus and not only the heading.
     act(() => window.history.back());
-    expect(await screen.findByRole("heading", { level: 1, name: "Fly" })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1, name: "Fly" })).toHaveFocus(),
+    );
 
     act(() => window.history.forward());
-    expect(await screen.findByRole("heading", { level: 1, name: "Hangar" })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1, name: "Hangar" })).toHaveFocus(),
+    );
   });
 
   it("leaves focus alone when the game first loads", () => {
