@@ -3,6 +3,7 @@ name: Deploy
 on:
   push:
     branches: [main]
+  workflow_dispatch: # started by the dependabot-merge job
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -21,6 +22,7 @@ jobs:
   # The role, bucket and distribution come from akli-infrastructure; the bucket
   # name and distribution ID are this repo's Actions variables.
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:

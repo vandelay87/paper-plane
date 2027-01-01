@@ -36,3 +36,49 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  # Merges minor and patch npm updates from Dependabot once the checks pass.
+  # Left for a person: major updates, and GitHub Actions updates, since the
+  # workflow token can't merge workflow changes and PR checks don't run deploys.
+  dependabot-merge:
+    needs: check
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    # One at a time, so each PR is compared with the main the last one left.
+    concurrency:
+      group: dependabot-merge
+      cancel-in-progress: false
+    permissions:
+      contents: write # merge
+      pull-requests: write # merge
+      actions: write # start the deploy
+
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v3
+
+      - name: Merge and deploy
+        if: >-
+          steps.metadata.outputs.package-ecosystem == 'npm_and_yarn' &&
+          (steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-patch')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Two lockfile changes can merge cleanly and still break the lockfile,
+          # so only merge a branch that was tested against the current main.
+          behind=$(gh api "repos/$GH_REPO/compare/main...$HEAD_SHA" --jq .behind_by)
+          if [ "$behind" != "0" ]; then
+            echo "::warning::Not merged: the branch is behind main. Comment '@dependabot rebase' to retry."
+            exit 0
+          fi
+          gh pr merge "$PR" --merge --match-head-commit "$HEAD_SHA"
+          # Merges made with GITHUB_TOKEN don't trigger push workflows.
+          gh workflow run deploy.yml --ref main
