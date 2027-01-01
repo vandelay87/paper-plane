@@ -26,7 +26,7 @@ const mockApi = (routes: Partial<Record<string, Reply[]>> = {}) => {
       const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
       calls.push({ route, body });
       const queue = routes[route] ?? [{ status: 404, body: { error: "no-entry" } }];
-      const reply = await (queue.length > 1 ? queue.shift()! : queue[0]);
+      const reply = await (queue.length > 1 ? queue.shift()! : queue[0]!);
       if (reply === "offline") throw new TypeError("Failed to fetch");
       return new Response(JSON.stringify(reply.body ?? {}), {
         status: reply.status,
@@ -222,7 +222,7 @@ describe("Leaderboard submission", () => {
 
     expect(await screen.findByText(/#4 as/)).toBeInTheDocument();
     const [submission] = api.submissions();
-    expect(submission.body).toMatchObject({
+    expect(submission!.body).toMatchObject({
       playerId: localStorage.getItem("paper-plane:player-id"),
       displayName: "Ace Pilot",
       design: { noseFolds: 3 },
@@ -737,10 +737,10 @@ describe("An unsubmitted personal best on load", () => {
     await settle();
 
     expect(api.submissions()).toHaveLength(2);
-    expect(api.submissions()[1].body).toMatchObject({
+    expect(api.submissions()[1]!.body).toMatchObject({
       throw: { power: expect.any(Number) as unknown },
     });
-    expect(api.submissions()[1].body).not.toMatchObject({
+    expect(api.submissions()[1]!.body).not.toMatchObject({
       throw: BEST.throw,
     });
   });

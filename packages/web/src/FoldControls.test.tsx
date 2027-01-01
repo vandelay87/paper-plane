@@ -123,9 +123,9 @@ describe("Fold controls", () => {
 
       // A bigger bend draws a heavier edge.
       setSlider(/elevator/i, -1);
-      const slight = Number(elevators()[0].getAttribute("stroke-width"));
+      const slight = Number(elevators()[0]!.getAttribute("stroke-width"));
       setSlider(/elevator/i, -10);
-      const full = Number(elevators()[0].getAttribute("stroke-width"));
+      const full = Number(elevators()[0]!.getAttribute("stroke-width"));
       expect(full).toBeGreaterThan(slight);
 
       setSlider(/elevator/i, 0);

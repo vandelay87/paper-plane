@@ -45,7 +45,7 @@ describe("Favicons", () => {
     expect(manifest).toBeDefined();
     const icons = ["/favicon/android-chrome-192x192.png", "/favicon/android-chrome-512x512.png"];
 
-    expect(JSON.parse(manifest)).toMatchObject({ icons: icons.map((src) => ({ src })) });
+    expect(JSON.parse(manifest!)).toMatchObject({ icons: icons.map((src) => ({ src })) });
     for (const src of icons) expect(publicFiles).toContain(src);
   });
 
