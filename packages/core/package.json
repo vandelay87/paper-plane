@@ -38,7 +38,7 @@
     "goldens": "vitest run src/golden-flights.test.ts --update"
   },
   "devDependencies": {
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^4.1.12"
   }
